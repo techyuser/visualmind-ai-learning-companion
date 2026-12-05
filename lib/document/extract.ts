@@ -1,3 +1,4 @@
+import { inflateSync } from "node:zlib";
 import JSZip from "jszip";
 
 export const SUPPORTED_EXTENSIONS = [
@@ -148,6 +149,107 @@ export function validateFileSignature(
   }
 }
 
+function decodePdfLiteralString(raw: string): string {
+  let out = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === "\\" && i + 1 < raw.length) {
+      const next = raw[i + 1];
+      if (next === "n") {
+        out += "\n";
+        i++;
+      } else if (next === "r") {
+        out += "\r";
+        i++;
+      } else if (next === "t") {
+        out += "\t";
+        i++;
+      } else if (next === "(" || next === ")" || next === "\\") {
+        out += next;
+        i++;
+      } else if (/[0-7]/.test(next)) {
+        const oct = raw.slice(i + 1, i + 4).match(/^[0-7]{1,3}/)?.[0] ?? "";
+        if (oct) {
+          out += String.fromCharCode(parseInt(oct, 8));
+          i += oct.length;
+        }
+      } else {
+        out += next;
+        i++;
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function extractTextOperatorsFromPdfStream(streamText: string): string[] {
+  const chunks: string[] = [];
+  const btBlocks = streamText.match(/BT[\s\S]*?ET/g) ?? [streamText];
+
+  for (const block of btBlocks) {
+    // Match parenthesized PDF literal strings followed by Tj, ', ", or inside [...] TJ
+    const literalRegex = /\(((?:\\.|[^\\()])*)\)/g;
+    let match: RegExpExecArray | null;
+    const blockParts: string[] = [];
+    while ((match = literalRegex.exec(block)) !== null) {
+      const decoded = decodePdfLiteralString(match[1]);
+      if (decoded) {
+        blockParts.push(decoded);
+      }
+    }
+    const joined = blockParts.join("").replace(/[ \t]+/g, " ").trim();
+    if (joined && /[a-zA-Z0-9]/.test(joined)) {
+      chunks.push(joined);
+    }
+  }
+  return chunks;
+}
+
+/**
+ * Extracts readable text from PDF content streams (including FlateDecode
+ * compressed streams) without ever returning raw PDF header/object syntax.
+ */
+export function extractPdfTextFromBuffer(buffer: ArrayBuffer): string {
+  const rawBytes = Buffer.from(buffer);
+  const rawLatin1 = rawBytes.toString("latin1");
+  const extractedChunks: string[] = [];
+
+  const streamRegex = /stream\r?\n([\s\S]*?)\r?\n?endstream/g;
+  let match: RegExpExecArray | null;
+  let totalDecompressed = 0;
+
+  while ((match = streamRegex.exec(rawLatin1)) !== null) {
+    if (totalDecompressed > MAX_TOTAL_UNCOMPRESSED_BYTES) break;
+
+    const streamSlice = Buffer.from(match[1], "latin1");
+    let decodedStream = "";
+
+    try {
+      const inflated = inflateSync(streamSlice);
+      totalDecompressed += inflated.byteLength;
+      if (totalDecompressed <= MAX_TOTAL_UNCOMPRESSED_BYTES) {
+        decodedStream = inflated.toString("latin1");
+      }
+    } catch {
+      // Not FlateDecode compressed — inspect as plain PDF stream
+      decodedStream = match[1];
+    }
+
+    if (decodedStream && decodedStream.includes("BT")) {
+      extractedChunks.push(...extractTextOperatorsFromPdfStream(decodedStream));
+    }
+  }
+
+  const combined = extractedChunks
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return combined.slice(0, 8000);
+}
+
 /**
  * Safely extracts plain readable text from buffer for text-based formats
  * without executing any scripts or macros.
@@ -159,12 +261,10 @@ export function extractSafeTextFromBuffer(
   if (extension === ".txt" || extension === ".md") {
     return new TextDecoder("utf-8", { fatal: false }).decode(buffer).trim();
   }
-  const raw = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
-  const printable = raw
-    .replace(/[^\x20-\x7E\n\r\t]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return printable.slice(0, 4000);
+  if (extension === ".pdf") {
+    return extractPdfTextFromBuffer(buffer);
+  }
+  return "";
 }
 
 function decodeXmlEntities(str: string): string {

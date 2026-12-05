@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
-import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
+import {
+  GEMINI_MODEL,
+  getGeminiClient,
+  withTimeout,
+} from "@/lib/ai/gemini-client";
 import {
   extractOfficeTextFromBuffer,
+  extractPdfTextFromBuffer,
   extractSafeTextFromBuffer,
   validateFileSignature,
   validateUploadedFile,
@@ -59,32 +64,52 @@ export async function POST(request: Request) {
           const mimeType =
             file.type ||
             (check.isPdf ? "application/pdf" : "image/png");
-          const response = await ai.models.generateContent({
-            model: GEMINI_MODEL,
-            contents: [
-              {
-                inlineData: {
-                  mimeType,
-                  data: Buffer.from(buffer).toString("base64"),
+          const response = await withTimeout(
+            ai.models.generateContent({
+              model: GEMINI_MODEL,
+              contents: [
+                {
+                  inlineData: {
+                    mimeType,
+                    data: Buffer.from(buffer).toString("base64"),
+                  },
                 },
-              },
-              {
-                text: "Extract the readable study text, headings, and key definitions from this document cleanly as plain text. Include [Page N] markers for multi-page PDFs.",
-              },
-            ],
-          });
+                {
+                  text: "Extract the readable study text, headings, and key definitions from this document cleanly as plain text. Include [Page N] markers for multi-page PDFs.",
+                },
+              ],
+            }),
+            undefined,
+            "Document extraction"
+          );
           extractedText = (response.text ?? "").trim();
         } catch {
-          extractedText = extractSafeTextFromBuffer(buffer, check.extension);
+          extractedText = check.isPdf ? extractPdfTextFromBuffer(buffer) : "";
         }
-      } else {
-        extractedText = extractSafeTextFromBuffer(buffer, check.extension);
+      } else if (check.isPdf) {
+        extractedText = extractPdfTextFromBuffer(buffer);
+      }
+
+      if (!extractedText && (check.isPdf || check.isImage)) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: check.isPdf
+              ? "Could not extract readable text from this PDF. If it is scanned or uses custom font encoding, ensure GEMINI_API_KEY is configured or paste your notes directly."
+              : "Could not extract readable text from this image. Ensure GEMINI_API_KEY is configured or paste your notes directly.",
+          },
+          { status: 422 }
+        );
       }
 
       if (!extractedText) {
-        extractedText = `Uploaded file: ${file.name} (${Math.round(
-          file.size / 1024
-        )} KB)`;
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "No readable text found in the uploaded file.",
+          },
+          { status: 422 }
+        );
       }
 
       return NextResponse.json({

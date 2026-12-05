@@ -1,9 +1,11 @@
+import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { withTimeout } from "../lib/ai/gemini-client";
 import { tryParseJson } from "../lib/ai/json-utils";
 import {
   extractOfficeTextFromBuffer,
+  extractPdfTextFromBuffer,
   extractSafeTextFromBuffer,
   validateFileSignature,
   validateUploadedFile,
@@ -39,6 +41,33 @@ describe("document upload validation & extraction", () => {
     expect(extractSafeTextFromBuffer(buf, ".txt")).toBe(
       "Binary Search halves the range."
     );
+  });
+
+  it("extracts compressed text from PDF streams without leaking raw PDF headers", () => {
+    const streamContent = "BT /F1 12 Tf (Arrays store elements in contiguous memory.) Tj ET";
+    const compressed = deflateSync(Buffer.from(streamContent, "latin1"));
+    const header = Buffer.from(
+      "%PDF-1.4\n1 0 obj <</Title (Arrays) /Creator (Mozilla/5.0)>> endobj\n2 0 obj <</Filter /FlateDecode>>\nstream\n",
+      "latin1"
+    );
+    const footer = Buffer.from("\nendstream\nendobj\n%%EOF", "latin1");
+    const pdfBuf = Buffer.concat([header, compressed, footer]);
+    const arrayBuf = pdfBuf.buffer.slice(
+      pdfBuf.byteOffset,
+      pdfBuf.byteOffset + pdfBuf.byteLength
+    );
+
+    const extracted = extractPdfTextFromBuffer(arrayBuf);
+    expect(extracted).toBe("Arrays store elements in contiguous memory.");
+    expect(extracted).not.toContain("%PDF-1.4");
+    expect(extracted).not.toContain("/Creator");
+  });
+
+  it("returns empty string instead of raw PDF headers when no text stream is found", () => {
+    const rawPdf = new TextEncoder().encode(
+      "%PDF-1.4\n1 0 obj <</Title (FOJP-M8) /Creator (Mozilla/5.0)>> endobj\n%%EOF"
+    ).buffer;
+    expect(extractSafeTextFromBuffer(rawPdf, ".pdf")).toBe("");
   });
 });
 
