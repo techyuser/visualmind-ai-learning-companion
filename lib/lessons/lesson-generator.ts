@@ -364,6 +364,11 @@ export function normalizeGeneratedLesson(
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
+  const resolvedCodingProblems =
+    validCodingProblems.length > 0
+      ? validCodingProblems
+      : buildFallbackCodingProblems(`${data.title}\n${data.subject}\n${extractedText}`, data.title);
+
   return {
     ...data,
     concepts: data.concepts.map((c, idx) => ({
@@ -372,7 +377,7 @@ export function normalizeGeneratedLesson(
     })),
     knowledgeGraph: deriveKnowledgeGraphFromLesson(data, extractedText),
     practiceMcqs: validMcqs,
-    codingProblems: validCodingProblems,
+    codingProblems: resolvedCodingProblems,
     scenes: data.scenes.map((scene) => ({
       ...scene,
       visualType: "concept-blocks",

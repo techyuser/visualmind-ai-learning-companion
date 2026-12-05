@@ -465,13 +465,6 @@ export function VisualMindWorkspace() {
                 </div>
               )}
 
-              {workspaceTab === "coding" && (
-                <CodingLab
-                  key={lesson.id}
-                  problems={lesson.codingProblems ?? []}
-                />
-              )}
-
               {workspaceTab === "practice" && (
                 <div className="space-y-5">
                   <McqPractice
