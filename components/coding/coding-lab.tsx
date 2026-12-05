@@ -67,6 +67,67 @@ function getStarterTemplate(
   }
 }
 
+function getReferenceSolution(
+  problem: CodingProblem,
+  lang: IdeLanguage
+): string {
+  if (lang === problem.language) {
+    return problem.solutionCode;
+  }
+
+  const lower = `${problem.title} ${problem.prompt}`.toLowerCase();
+  const isReverse = lower.includes("reverse");
+  const isMax = lower.includes("max") || lower.includes("largest");
+  const isSort = lower.includes("sort");
+
+  if (isReverse) {
+    switch (lang) {
+      case "java":
+        return `public class Solution {\n  public static int[] reverse(int[] nums) {\n    int left = 0, right = nums.length - 1;\n    while (left < right) {\n      int tmp = nums[left];\n      nums[left] = nums[right];\n      nums[right] = tmp;\n      left++;\n      right--;\n    }\n    return nums;\n  }\n}`;
+      case "cpp":
+        return `#include <vector>\n#include <utility>\nusing namespace std;\n\nvector<int> reverseArray(vector<int>& nums) {\n  int left = 0, right = (int)nums.size() - 1;\n  while (left < right) {\n    swap(nums[left++], nums[right--]);\n  }\n  return nums;\n}`;
+      case "c":
+        return `void reverseArray(int nums[], int n) {\n  int left = 0, right = n - 1;\n  while (left < right) {\n    int tmp = nums[left];\n    nums[left++] = nums[right];\n    nums[right--] = tmp;\n  }\n}`;
+      case "python":
+        return `def reverse_array(nums):\n    left, right = 0, len(nums) - 1\n    while left < right:\n        nums[left], nums[right] = nums[right], nums[left]\n        left += 1\n        right -= 1\n    return nums`;
+      case "javascript":
+        return `function reverseArray(nums) {\n  let left = 0, right = nums.length - 1;\n  while (left < right) {\n    [nums[left], nums[right]] = [nums[right], nums[left]];\n    left++;\n    right--;\n  }\n  return nums;\n}`;
+    }
+  }
+
+  if (isSort) {
+    switch (lang) {
+      case "java":
+        return `class Solution {\n  public int[] sortArray(int[] nums) {\n    mergeSort(nums, 0, nums.length - 1);\n    return nums;\n  }\n  private void mergeSort(int[] a, int l, int r) {\n    if (l >= r) return;\n    int m = l + (r - l) / 2;\n    mergeSort(a, l, m);\n    mergeSort(a, m + 1, r);\n    int[] tmp = new int[r - l + 1];\n    int i = l, j = m + 1, k = 0;\n    while (i <= m && j <= r) tmp[k++] = a[i] <= a[j] ? a[i++] : a[j++];\n    while (i <= m) tmp[k++] = a[i++];\n    while (j <= r) tmp[k++] = a[j++];\n    System.arraycopy(tmp, 0, a, l, tmp.length);\n  }\n}`;
+      case "cpp":
+        return `#include <vector>\nusing namespace std;\n\nvoid mergeSort(vector<int>& a, int l, int r) {\n  if (l >= r) return;\n  int m = l + (r - l) / 2;\n  mergeSort(a, l, m);\n  mergeSort(a, m + 1, r);\n  vector<int> tmp;\n  int i = l, j = m + 1;\n  while (i <= m && j <= r) tmp.push_back(a[i] <= a[j] ? a[i++] : a[j++]);\n  while (i <= m) tmp.push_back(a[i++]);\n  while (j <= r) tmp.push_back(a[j++]);\n  for (int k = 0; k < (int)tmp.size(); k++) a[l + k] = tmp[k];\n}`;
+      case "c":
+        return `void merge(int a[], int l, int m, int r) {\n  int n = r - l + 1, tmp[n], i = l, j = m + 1, k = 0;\n  while (i <= m && j <= r) tmp[k++] = a[i] <= a[j] ? a[i++] : a[j++];\n  while (i <= m) tmp[k++] = a[i++];\n  while (j <= r) tmp[k++] = a[j++];\n  for (k = 0; k < n; k++) a[l + k] = tmp[k];\n}\nvoid mergeSort(int a[], int l, int r) {\n  if (l >= r) return;\n  int m = l + (r - l) / 2;\n  mergeSort(a, l, m);\n  mergeSort(a, m + 1, r);\n  merge(a, l, m, r);\n}`;
+      case "python":
+        return `def sort_array(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n    left = sort_array(nums[:mid])\n    right = sort_array(nums[mid:])\n    res, i, j = [], 0, 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            res.append(left[i]); i += 1\n        else:\n            res.append(right[j]); j += 1\n    return res + left[i:] + right[j:]`;
+      case "javascript":
+        return `function sortArray(nums) {\n  if (nums.length <= 1) return nums;\n  const mid = Math.floor(nums.length / 2);\n  const left = sortArray(nums.slice(0, mid));\n  const right = sortArray(nums.slice(mid));\n  const res = [];\n  let i = 0, j = 0;\n  while (i < left.length && j < right.length) {\n    res.push(left[i] <= right[j] ? left[i++] : right[j++]);\n  }\n  return [...res, ...left.slice(i), ...right.slice(j)];\n}`;
+    }
+  }
+
+  if (isMax) {
+    switch (lang) {
+      case "java":
+        return `public class Solution {\n  public static int findMax(int[] nums) {\n    int max = nums[0];\n    for (int i = 1; i < nums.length; i++) {\n      if (nums[i] > max) max = nums[i];\n    }\n    return max;\n  }\n}`;
+      case "cpp":
+        return `#include <vector>\nusing namespace std;\n\nint findMax(const vector<int>& nums) {\n  int best = nums[0];\n  for (size_t i = 1; i < nums.size(); i++) {\n    if (nums[i] > best) best = nums[i];\n  }\n  return best;\n}`;
+      case "c":
+        return `int findMax(const int nums[], int n) {\n  int best = nums[0];\n  for (int i = 1; i < n; i++) {\n    if (nums[i] > best) best = nums[i];\n  }\n  return best;\n}`;
+      case "python":
+        return `def solve(nums):\n    if not nums:\n        return None\n    best = nums[0]\n    for val in nums[1:]:\n        if val > best:\n            best = val\n    return best`;
+      case "javascript":
+        return `function findMax(nums) {\n  if (!nums.length) return null;\n  let max = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    if (nums[i] > max) max = nums[i];\n  }\n  return max;\n}`;
+    }
+  }
+
+  return `// Reference solution (${LANGUAGE_OPTIONS.find((l) => l.value === lang)?.label ?? lang})\n// Original reference (${problem.language}):\n${problem.solutionCode}`;
+}
+
 export function CodingLab({ problems }: CodingLabProps) {
   const [activeIdx, setActiveIdx] = useState(0);
   const problem = problems[activeIdx];
@@ -460,8 +521,17 @@ export function CodingLab({ problems }: CodingLabProps) {
 
         {outputTab === "solution" && (
           <div className="space-y-4">
+            <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
+              <span>
+                Showing reference solution in{" "}
+                <strong className="text-stone-900 dark:text-stone-100">
+                  {LANGUAGE_OPTIONS.find((l) => l.value === activeLanguage)?.label ??
+                    activeLanguage}
+                </strong>
+              </span>
+            </div>
             <pre className="overflow-x-auto rounded-xl bg-stone-900 p-4 font-mono text-xs leading-relaxed text-emerald-300 dark:border dark:border-stone-800">
-              {problem.solutionCode}
+              {getReferenceSolution(problem, activeLanguage)}
             </pre>
             {problem.stepByStepTrace.length > 0 && (
               <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800/70">
