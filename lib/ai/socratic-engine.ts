@@ -236,6 +236,23 @@ export function mapSocraticToGeminiAssessment(
   };
 }
 
+function formatKnowledgeGraphContext(graph: KnowledgeGraph): string {
+  const concepts = graph.concepts
+    .slice(0, 5)
+    .map(
+      (c) =>
+        `- ${c.name} (${c.id}): ${c.description.slice(0, 220)} | Principles: ${c.keyPrinciples
+          .slice(0, 3)
+          .join("; ")}`
+    )
+    .join("\n");
+  const objectives = graph.learningObjectives
+    .slice(0, 3)
+    .map((o) => `- ${o.description}`)
+    .join("\n");
+  return `SUBJECT: ${graph.subject}\nTOPIC: ${graph.topic}\nCONCEPTS:\n${concepts}\nOBJECTIVES:\n${objectives}`;
+}
+
 export async function runSocraticEngine(params: {
   run: RunState;
   learnerMessage: string;
@@ -268,7 +285,7 @@ export async function runSocraticEngine(params: {
   }
 
   const contextBlock = knowledgeGraph
-    ? `KNOWLEDGE GRAPH:\n${JSON.stringify(knowledgeGraph).slice(0, 6000)}`
+    ? formatKnowledgeGraphContext(knowledgeGraph)
     : `TOPIC: ${topicTitle}\nOBJECTIVE: ${run.customProblem?.objective ?? ""}\nNOTES:\n${(
         run.customProblem?.notes ?? []
       ).join("\n")}`;

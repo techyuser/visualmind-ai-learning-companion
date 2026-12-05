@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import {
   extractSafeTextFromBuffer,
   validateUploadedFile,
@@ -23,19 +23,16 @@ export async function POST(request: Request) {
       const buffer = await file.arrayBuffer();
       let extractedText = "";
 
+      const ai = (check.isPdf || check.isImage) ? getGeminiClient() : null;
       if (check.extension === ".txt" || check.extension === ".md") {
         extractedText = extractSafeTextFromBuffer(buffer, check.extension);
-      } else if (
-        (check.isPdf || check.isImage) &&
-        process.env.GEMINI_API_KEY
-      ) {
+      } else if (ai) {
         try {
-          const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
           const mimeType =
             file.type ||
             (check.isPdf ? "application/pdf" : "image/png");
           const response = await ai.models.generateContent({
-            model: "gemini-3.5-flash-lite",
+            model: GEMINI_MODEL,
             contents: [
               {
                 inlineData: {

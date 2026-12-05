@@ -5,6 +5,11 @@ import {
   validateUploadedFile,
 } from "../lib/document/extract";
 import { BINARY_SEARCH_LESSON } from "../lib/lessons/binary-search-lesson";
+import {
+  buildFallbackLesson,
+  deriveKnowledgeGraphFromLesson,
+  GeneratedLessonSchema,
+} from "../lib/lessons/lesson-generator";
 
 describe("document upload validation & extraction", () => {
   it("accepts supported file types within size limit", () => {
@@ -68,5 +73,69 @@ describe("shared AI JSON parser", () => {
     expect(tryParseJson('Output: [{"id": 1}]')).toEqual([{ id: 1 }]);
     expect(tryParseJson("")).toBeNull();
     expect(tryParseJson("not valid json")).toBeNull();
+  });
+});
+
+describe("lesson generator helpers", () => {
+  it("builds a valid fallback lesson with openingQuestion and MCQs from notes", () => {
+    const lesson = buildFallbackLesson(
+      "Java String Immutability\nString literals live in SCP.\nConcat creates a new String."
+    );
+    expect(lesson.title).toBe("Java String Immutability");
+    expect(lesson.openingQuestion).toContain("Java String Immutability");
+    expect(lesson.scenes[0].steps.length).toBeGreaterThanOrEqual(2);
+    expect(lesson.practiceMcqs?.length).toBeGreaterThan(0);
+  });
+
+  it("derives a KnowledgeGraph from a generated lesson without extra AI calls", () => {
+    const parsed = GeneratedLessonSchema.parse({
+      title: "HTTP Caching",
+      subject: "Networking",
+      concepts: [
+        {
+          id: "c1",
+          title: "Cache-Control",
+          description: "Controls browser and CDN caching directives.",
+          learningObjectives: ["Explain max-age"],
+          sourceEvidence: ["Cache-Control: max-age=3600"],
+        },
+      ],
+      scenes: [
+        {
+          title: "Cache Flow",
+          steps: [
+            {
+              action: "Request",
+              caption: "Browser checks cache",
+              visualState: {
+                blocks: [{ label: "Cache", value: "HIT", state: "highlight" }],
+              },
+              explanation: "Valid entry served locally.",
+            },
+            {
+              action: "Response",
+              caption: "Returns cached payload",
+              visualState: {
+                blocks: [{ label: "Client", value: "200 OK", state: "active" }],
+              },
+              explanation: "Avoids origin round-trip.",
+            },
+          ],
+        },
+      ],
+      practiceProblem: {
+        title: "Practice: HTTP Caching",
+        objective: "Explain max-age",
+        notes: ["Cache-Control: max-age=3600"],
+        requiredElements: ["Cache hit check", "Expiration"],
+        referenceSolutionText: "Browser serves cached response until max-age expires.",
+      },
+    });
+
+    const graph = deriveKnowledgeGraphFromLesson(parsed, "Cache-Control notes");
+    expect(graph.subject).toBe("Networking");
+    expect(graph.topic).toBe("HTTP Caching");
+    expect(graph.concepts[0].name).toBe("Cache-Control");
+    expect(graph.learningObjectives[0].description).toBe("Explain max-age");
   });
 });

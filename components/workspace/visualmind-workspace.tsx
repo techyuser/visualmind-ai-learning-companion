@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Sparkles,
   BookOpen,
@@ -92,6 +92,13 @@ export function VisualMindWorkspace() {
     null
   );
   const runCounterRef = useRef(1);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const nextRunId = () => {
     runCounterRef.current += 1;
@@ -103,6 +110,10 @@ export function VisualMindWorkspace() {
     action: "submit" | "show_solution"
   ) => {
     if (isLoading || run.status === "completed") return;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsLoading(true);
     setError(null);
 
@@ -111,6 +122,7 @@ export function VisualMindWorkspace() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ run, message, action }),
+        signal: controller.signal,
       });
 
       const data = await res.json();
@@ -128,7 +140,8 @@ export function VisualMindWorkspace() {
       } else {
         setVisualPromptReason(null);
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") return;
       setError("Network error while contacting the tutor. Please try again.");
     } finally {
       setIsLoading(false);
@@ -136,6 +149,7 @@ export function VisualMindWorkspace() {
   };
 
   const handleStartNewRun = () => {
+    abortControllerRef.current?.abort();
     const fresh = createInitialRunState(nextRunId());
     fresh.customProblem = lesson?.practiceProblem ?? null;
     fresh.knowledgeGraph = lesson?.knowledgeGraph ?? null;

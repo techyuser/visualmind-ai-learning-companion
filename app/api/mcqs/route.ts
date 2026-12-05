@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
+import { tryParseJson } from "@/lib/ai/json-utils";
 import type { PracticeMcq } from "@/types/visualmind";
 
 const McqRequestSchema = z.object({
@@ -21,43 +22,16 @@ const McqItemSchema = z.object({
 });
 
 function extractMcqArray(raw: string): unknown[] {
-  const trimmed = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
-
-  const tryDirect = (str: string): unknown[] | null => {
-    try {
-      const parsed = JSON.parse(str);
-      if (Array.isArray(parsed)) return parsed;
-      if (parsed && typeof parsed === "object" && Array.isArray(parsed.mcqs)) {
-        return parsed.mcqs;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  };
-
-  const direct = tryDirect(trimmed);
-  if (direct) return direct;
-
-  // Try extracting outermost {...} or [...]
-  const firstObj = trimmed.indexOf("{");
-  const lastObj = trimmed.lastIndexOf("}");
-  if (firstObj !== -1 && lastObj > firstObj) {
-    const res = tryDirect(trimmed.slice(firstObj, lastObj + 1));
-    if (res) return res;
+  const parsed = tryParseJson(raw);
+  if (Array.isArray(parsed)) return parsed;
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    "mcqs" in parsed &&
+    Array.isArray((parsed as { mcqs?: unknown[] }).mcqs)
+  ) {
+    return (parsed as { mcqs: unknown[] }).mcqs;
   }
-
-  const firstArr = trimmed.indexOf("[");
-  const lastArr = trimmed.lastIndexOf("]");
-  if (firstArr !== -1 && lastArr > firstArr) {
-    const res = tryDirect(trimmed.slice(firstArr, lastArr + 1));
-    if (res) return res;
-  }
-
   return [];
 }
 
