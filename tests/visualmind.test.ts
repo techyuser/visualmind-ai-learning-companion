@@ -13,6 +13,7 @@ import {
 import { BINARY_SEARCH_LESSON } from "../lib/lessons/binary-search-lesson";
 import {
   buildFallbackLesson,
+  CodingProblemSchema,
   deriveKnowledgeGraphFromLesson,
   GeneratedLessonSchema,
 } from "../lib/lessons/lesson-generator";
@@ -278,5 +279,38 @@ describe("file signature validation & timeout resilience", () => {
         ".pptx"
       )
     ).rejects.toThrow("ppt/presentation.xml");
+  });
+});
+
+describe("coding lab problem generation & normalization", () => {
+  it("normalizes case-insensitive difficulty, language, and non-string testCases", () => {
+    const parsed = CodingProblemSchema.parse({
+      id: "c-norm",
+      title: "Two Sum",
+      difficulty: "Hard",
+      language: "Python 3",
+      prompt: "Find two numbers.",
+      starterCode: "def solve(nums): pass",
+      testCases: [{ input: [1, 2, 3], expectedOutput: 6 }],
+      solutionCode: "def solve(nums): return sum(nums)",
+    });
+
+    expect(parsed.difficulty).toBe("Challenger");
+    expect(parsed.language).toBe("python");
+    expect(parsed.testCases[0].input).toBe("[1,2,3]");
+    expect(parsed.testCases[0].expectedOutput).toBe("6");
+  });
+
+  it("generates fallback coding problems for programming/array notes and skips non-programming notes", () => {
+    const arrayLesson = buildFallbackLesson(
+      "Arrays in Java\nArrays store elements in contiguous memory.\nint[] arr = new int[5];"
+    );
+    expect(arrayLesson.codingProblems).toHaveLength(2);
+    expect(arrayLesson.codingProblems?.[0].language).toBe("java");
+
+    const bioLesson = buildFallbackLesson(
+      "Photosynthesis\nPlants convert sunlight into chemical energy in chloroplasts."
+    );
+    expect(bioLesson.codingProblems).toEqual([]);
   });
 });

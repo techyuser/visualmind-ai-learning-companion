@@ -32,24 +32,57 @@ export const PointerSchema = z.object({
   label: z.string().nullable().optional(),
 });
 
+function normalizeDifficulty(val: unknown): "Easy" | "Medium" | "Challenger" {
+  const s = String(val ?? "").trim().toLowerCase();
+  if (s === "easy" || s === "beginner") return "Easy";
+  if (s === "challenger" || s === "hard" || s === "challenging" || s === "advanced") {
+    return "Challenger";
+  }
+  return "Medium";
+}
+
+function normalizeLanguage(val: unknown): "java" | "javascript" | "python" {
+  const s = String(val ?? "").trim().toLowerCase();
+  if (s.includes("python") || s === "py") return "python";
+  if (s.includes("java") && !s.includes("javascript")) return "java";
+  if (s.includes("javascript") || s === "js" || s.includes("typescript") || s === "ts") {
+    return "javascript";
+  }
+  return "javascript";
+}
+
+function coerceToString(val: unknown): string {
+  if (typeof val === "string") return val;
+  if (val === null || val === undefined) return "";
+  if (typeof val === "number" || typeof val === "boolean") return String(val);
+  try {
+    return JSON.stringify(val);
+  } catch {
+    return String(val);
+  }
+}
+
 export const CodingProblemSchema = z.object({
   id: z.string().default("code-1"),
   title: z.string(),
-  difficulty: z.enum(["Easy", "Medium", "Challenger"]).default("Medium"),
-  language: z.enum(["java", "javascript", "python"]).default("java"),
+  difficulty: z.unknown().transform(normalizeDifficulty),
+  language: z.unknown().transform(normalizeLanguage),
   prompt: z.string(),
   starterCode: z.string(),
   testCases: z
     .array(
       z.object({
-        input: z.string(),
-        expectedOutput: z.string(),
+        input: z.unknown().transform(coerceToString),
+        expectedOutput: z.unknown().transform(coerceToString),
         explanation: z.string().optional(),
       })
     )
     .min(1),
   solutionCode: z.string(),
-  stepByStepTrace: z.array(z.string()).default([]),
+  stepByStepTrace: z
+    .union([z.array(z.string()), z.string()])
+    .transform((v) => (Array.isArray(v) ? v : [v]))
+    .default([]),
 });
 
 export const McqItemSchema = z.object({
@@ -219,7 +252,21 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
       "explanation": "Why Option A is correct"
     }
   ],
-  "codingProblems": []
+  "codingProblems": [
+    {
+      "id": "code-1",
+      "title": "Practice Problem Title",
+      "difficulty": "Medium",
+      "language": "javascript",
+      "prompt": "Clear problem statement grounded in the uploaded notes.",
+      "starterCode": "function solve(input) {\n  // TODO: implement\n}",
+      "testCases": [
+        { "input": "[1, 2, 3]", "expectedOutput": "6", "explanation": "Sum of elements" }
+      ],
+      "solutionCode": "function solve(input) {\n  return input.reduce((a, b) => a + b, 0);\n}",
+      "stepByStepTrace": ["Initialize accumulator", "Iterate over elements", "Return result"]
+    }
+  ]
 }`;
 
 const VALID_STATES = new Set([
@@ -469,5 +516,152 @@ export function buildFallbackLesson(extractedText: string): Lesson {
         explanation: "Grounded directly in your uploaded study notes.",
       },
     ],
+    codingProblems: buildFallbackCodingProblems(extractedText, title),
   };
+}
+
+function buildFallbackCodingProblems(
+  extractedText: string,
+  title: string
+): Lesson["codingProblems"] {
+  const lower = extractedText.toLowerCase();
+  const isProgrammingTopic =
+    /\b(array|arrays|list|lists|string|strings|search|sort|tree|graph|stack|queue|hash|map|recursion|loop|function|method|class|object|algorithm|complexity|java|python|javascript|c\+\+|code|index|pointer)\b/.test(
+      lower
+    );
+
+  if (!isProgrammingTopic) {
+    return [];
+  }
+
+  const language: "java" | "javascript" | "python" = /\bpython\b|\bdef\s+\w+/.test(
+    lower
+  )
+    ? "python"
+    : /\bjava\b|\bpublic\s+class\b|\bSystem\.out/.test(lower)
+      ? "java"
+      : "javascript";
+
+  if (language === "python") {
+    return [
+      {
+        id: "code-fallback-1",
+        title: `${title}: Core Traversal & Aggregation`,
+        difficulty: "Medium",
+        language: "python",
+        prompt: `Write a function \`solve(nums)\` that processes an input array/list grounded in "${title}" and returns the maximum element (or None if empty).`,
+        starterCode: `def solve(nums):\n    # TODO: handle empty input and find the maximum element\n    pass\n`,
+        testCases: [
+          { input: "[3, 1, 7, 2, 9]", expectedOutput: "9" },
+          { input: "[-5, -2, -8]", expectedOutput: "-2" },
+          { input: "[]", expectedOutput: "None" },
+        ],
+        solutionCode: `def solve(nums):\n    if not nums:\n        return None\n    best = nums[0]\n    for val in nums[1:]:\n        if val > best:\n            best = val\n    return best\n`,
+        stepByStepTrace: [
+          "Check if nums is empty; return None if so.",
+          "Initialize best = nums[0].",
+          "Scan remaining elements and update best whenever val > best.",
+        ],
+      },
+      {
+        id: "code-fallback-2",
+        title: `${title}: In-Place Two-Pointer Challenge`,
+        difficulty: "Challenger",
+        language: "python",
+        prompt: `Write a function \`reverse_array(nums)\` that reverses the list in place in O(1) extra space and returns it.`,
+        starterCode: `def reverse_array(nums):\n    # TODO: use two pointers left and right\n    pass\n`,
+        testCases: [
+          { input: "[1, 2, 3, 4, 5]", expectedOutput: "[5, 4, 3, 2, 1]" },
+          { input: "[10, 20]", expectedOutput: "[20, 10]" },
+        ],
+        solutionCode: `def reverse_array(nums):\n    left, right = 0, len(nums) - 1\n    while left < right:\n        nums[left], nums[right] = nums[right], nums[left]\n        left += 1\n        right -= 1\n    return nums\n`,
+        stepByStepTrace: [
+          "Initialize left = 0 and right = len(nums) - 1.",
+          "Swap nums[left] and nums[right] while left < right.",
+          "Move left forward and right backward until they meet.",
+        ],
+      },
+    ];
+  }
+
+  if (language === "java") {
+    return [
+      {
+        id: "code-fallback-1",
+        title: `${title}: Core Array Traversal`,
+        difficulty: "Medium",
+        language: "java",
+        prompt: `Implement \`findMax(int[] nums)\` to return the maximum integer in a non-empty array.`,
+        starterCode: `public class Solution {\n  public static int findMax(int[] nums) {\n    // TODO: initialize max and iterate through nums\n    return 0;\n  }\n}\n`,
+        testCases: [
+          { input: "[3, 1, 7, 2, 9]", expectedOutput: "9" },
+          { input: "[-5, -2, -8]", expectedOutput: "-2" },
+        ],
+        solutionCode: `public class Solution {\n  public static int findMax(int[] nums) {\n    int max = nums[0];\n    for (int i = 1; i < nums.length; i++) {\n      if (nums[i] > max) max = nums[i];\n    }\n    return max;\n  }\n}\n`,
+        stepByStepTrace: [
+          "Initialize max = nums[0].",
+          "Loop from index 1 to nums.length - 1.",
+          "Update max whenever nums[i] > max and return max.",
+        ],
+      },
+      {
+        id: "code-fallback-2",
+        title: `${title}: Two-Pointer In-Place Reverse`,
+        difficulty: "Challenger",
+        language: "java",
+        prompt: `Implement \`reverse(int[] nums)\` to reverse the array in place using O(1) extra space.`,
+        starterCode: `public class Solution {\n  public static int[] reverse(int[] nums) {\n    // TODO: swap elements from both ends\n    return nums;\n  }\n}\n`,
+        testCases: [
+          { input: "[1, 2, 3, 4, 5]", expectedOutput: "[5, 4, 3, 2, 1]" },
+          { input: "[10, 20]", expectedOutput: "[20, 10]" },
+        ],
+        solutionCode: `public class Solution {\n  public static int[] reverse(int[] nums) {\n    int left = 0, right = nums.length - 1;\n    while (left < right) {\n      int tmp = nums[left];\n      nums[left] = nums[right];\n      nums[right] = tmp;\n      left++;\n      right--;\n    }\n    return nums;\n  }\n}\n`,
+        stepByStepTrace: [
+          "Set left = 0 and right = nums.length - 1.",
+          "Swap nums[left] and nums[right] while left < right.",
+          "Increment left and decrement right each iteration.",
+        ],
+      },
+    ];
+  }
+
+  return [
+    {
+      id: "code-fallback-1",
+      title: `${title}: Core Array Traversal`,
+      difficulty: "Medium",
+      language: "javascript",
+      prompt: `Write a function \`findMax(nums)\` that returns the largest number in \`nums\` (or \`null\` if empty).`,
+      starterCode: `function findMax(nums) {\n  // TODO: handle empty array and find maximum element\n}\n`,
+      testCases: [
+        { input: "[3, 1, 7, 2, 9]", expectedOutput: "9" },
+        { input: "[-5, -2, -8]", expectedOutput: "-2" },
+        { input: "[]", expectedOutput: "null" },
+      ],
+      solutionCode: `function findMax(nums) {\n  if (!nums.length) return null;\n  let max = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    if (nums[i] > max) max = nums[i];\n  }\n  return max;\n}\n`,
+      stepByStepTrace: [
+        "Return null if nums is empty.",
+        "Initialize max = nums[0].",
+        "Iterate from index 1 and update max when nums[i] > max.",
+      ],
+    },
+    {
+      id: "code-fallback-2",
+      title: `${title}: Two-Pointer In-Place Reverse`,
+      difficulty: "Challenger",
+      language: "javascript",
+      prompt: `Write a function \`reverseArray(nums)\` that reverses the array in place using O(1) extra space and returns it.`,
+      starterCode: `function reverseArray(nums) {\n  // TODO: swap elements using two pointers\n}\n`,
+      testCases: [
+        { input: "[1, 2, 3, 4, 5]", expectedOutput: "[5, 4, 3, 2, 1]" },
+        { input: "[10, 20]", expectedOutput: "[20, 10]" },
+      ],
+      solutionCode: `function reverseArray(nums) {\n  let left = 0, right = nums.length - 1;\n  while (left < right) {\n    [nums[left], nums[right]] = [nums[right], nums[left]];\n    left++;\n    right--;\n  }\n  return nums;\n}\n`,
+      stepByStepTrace: [
+        "Initialize left = 0 and right = nums.length - 1.",
+        "Swap nums[left] and nums[right] while left < right.",
+        "Move pointers inward until they cross.",
+      ],
+    },
+  ];
 }
