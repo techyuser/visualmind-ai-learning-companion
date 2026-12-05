@@ -2,6 +2,10 @@ import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { withTimeout } from "../lib/ai/gemini-client";
+import {
+  parseProblemUrl,
+  stripHtmlToText,
+} from "../lib/problem-links/fetch-problem";
 import { tryParseJson } from "../lib/ai/json-utils";
 import {
   extractOfficeTextFromBuffer,
@@ -312,5 +316,50 @@ describe("coding lab problem generation & normalization", () => {
       "Photosynthesis\nPlants convert sunlight into chemical energy in chloroplasts."
     );
     expect(bioLesson.codingProblems).toEqual([]);
+  });
+});
+
+describe("problem link URL parsing & HTML stripping", () => {
+  it("parses valid LeetCode, HackerRank, and Codeforces problem URLs", () => {
+    expect(parseProblemUrl("https://leetcode.com/problems/two-sum/description/")).toEqual({
+      platform: "leetcode",
+      slug: "two-sum",
+      normalizedUrl: "https://leetcode.com/problems/two-sum/",
+    });
+
+    expect(parseProblemUrl("https://www.hackerrank.com/challenges/simple-array-sum/problem")).toEqual({
+      platform: "hackerrank",
+      slug: "simple-array-sum",
+      normalizedUrl: "https://www.hackerrank.com/challenges/simple-array-sum/problem",
+    });
+
+    expect(parseProblemUrl("https://codeforces.com/problemset/problem/4/A")).toEqual({
+      platform: "codeforces",
+      slug: "4A",
+      contestId: "4",
+      problemIndex: "A",
+      normalizedUrl: "https://codeforces.com/problemset/problem/4/A",
+    });
+
+    expect(parseProblemUrl("https://codeforces.com/contest/1900/problem/b")).toEqual({
+      platform: "codeforces",
+      slug: "1900B",
+      contestId: "1900",
+      problemIndex: "B",
+      normalizedUrl: "https://codeforces.com/problemset/problem/1900/B",
+    });
+  });
+
+  it("rejects non-https or non-allowlisted URLs to prevent SSRF", () => {
+    expect(parseProblemUrl("http://leetcode.com/problems/two-sum")).toBeNull();
+    expect(parseProblemUrl("https://localhost:3000/admin")).toBeNull();
+    expect(parseProblemUrl("https://evil.com/problems/two-sum")).toBeNull();
+    expect(parseProblemUrl("not-a-url")).toBeNull();
+  });
+
+  it("strips HTML tags cleanly for problem statements", () => {
+    expect(
+      stripHtmlToText("<p>Given an array <code>nums</code> &amp; target.</p>")
+    ).toBe("Given an array nums & target.");
   });
 });

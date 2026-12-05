@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ArrowRight,
   ShieldCheck,
+  Link2,
 } from "lucide-react";
 import {
   SUPPORTED_EXTENSIONS,
@@ -32,6 +33,7 @@ const PROCESSING_STAGES = [
 
 export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
   const [file, setFile] = useState<File | null>(null);
+  const [problemUrl, setProblemUrl] = useState("");
   const [pastedText, setPastedText] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number>(0);
@@ -68,8 +70,11 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
 
   const handleProcess = async (e: FormEvent) => {
     e.preventDefault();
-    if (!file && !pastedText.trim()) {
-      setError("Please upload a supported file or paste your study notes.");
+    const trimmedUrl = problemUrl.trim();
+    if (!file && !trimmedUrl && !pastedText.trim()) {
+      setError(
+        "Please upload a supported file, paste a problem link, or paste your study notes."
+      );
       return;
     }
 
@@ -79,29 +84,49 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
     setUploadProgress(25);
 
     try {
-      const formData = new FormData();
-      if (file) {
-        formData.append("file", file);
+      let resolvedText = "";
+
+      if (trimmedUrl && !file) {
+        const linkRes = await fetch("/api/problem-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: trimmedUrl }),
+        });
+        const linkData = await linkRes.json();
+        if (!linkRes.ok || !linkData.ok) {
+          setError(linkData.error ?? "Failed to fetch problem from link.");
+          setIsProcessing(false);
+          setStageIdx(-1);
+          setUploadProgress(0);
+          return;
+        }
+        resolvedText = linkData.extractedText;
       } else {
-        formData.append("notesText", pastedText.trim());
-      }
+        const formData = new FormData();
+        if (file) {
+          formData.append("file", file);
+        } else {
+          formData.append("notesText", pastedText.trim());
+        }
 
-      const uploadRes = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const uploadData = await uploadRes.json();
+        const uploadRes = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
+        const uploadData = await uploadRes.json();
 
-      if (!uploadRes.ok || !uploadData.ok) {
-        setError(uploadData.error ?? "Upload validation failed.");
-        setIsProcessing(false);
-        setStageIdx(-1);
-        setUploadProgress(0);
-        return;
+        if (!uploadRes.ok || !uploadData.ok) {
+          setError(uploadData.error ?? "Upload validation failed.");
+          setIsProcessing(false);
+          setStageIdx(-1);
+          setUploadProgress(0);
+          return;
+        }
+        resolvedText = uploadData.extractedText;
       }
 
       setUploadProgress(65);
-      setExtractedText(uploadData.extractedText);
+      setExtractedText(resolvedText);
 
       // Step through the AI understanding stages honestly
       for (let i = 1; i < PROCESSING_STAGES.length; i++) {
@@ -113,7 +138,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          extractedText: uploadData.extractedText,
+          extractedText: resolvedText,
         }),
       });
       const lessonData = await lessonRes.json();
@@ -126,7 +151,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
       }
 
       setUploadProgress(100);
-      onLessonReady(lessonData.lesson, uploadData.extractedText);
+      onLessonReady(lessonData.lesson, resolvedText);
     } catch {
       setError("Network error during upload or lesson generation.");
       setStageIdx(-1);
@@ -236,6 +261,39 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
           </div>
         )}
 
+        {/* Or Paste Problem Link */}
+        <div>
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="problem-link-input"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300"
+            >
+              <Link2 className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Or paste a coding problem link</span>
+            </label>
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold">
+              <span className="rounded-md bg-amber-50 px-2 py-0.5 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                LeetCode
+              </span>
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                HackerRank
+              </span>
+              <span className="rounded-md bg-sky-50 px-2 py-0.5 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                Codeforces
+              </span>
+            </div>
+          </div>
+          <input
+            id="problem-link-input"
+            type="url"
+            value={problemUrl}
+            onChange={(e) => setProblemUrl(e.target.value)}
+            disabled={Boolean(file) || Boolean(pastedText.trim()) || isProcessing}
+            placeholder="https://leetcode.com/problems/two-sum/ or HackerRank / Codeforces link..."
+            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:outline-none disabled:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:disabled:bg-stone-800"
+          />
+        </div>
+
         {/* Or Paste Notes */}
         <div>
           <label
@@ -249,7 +307,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
             rows={4}
             value={pastedText}
             onChange={(e) => setPastedText(e.target.value)}
-            disabled={Boolean(file) || isProcessing}
+            disabled={Boolean(file) || Boolean(problemUrl.trim()) || isProcessing}
             placeholder="Paste any study notes here (e.g. Java String Immutability, Binary Search, Sorting, Biology, Physics)..."
             className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:outline-none disabled:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:disabled:bg-stone-800"
           />
