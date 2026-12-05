@@ -13,6 +13,9 @@ export const SUPPORTED_EXTENSIONS = [
 ] as const;
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_ARCHIVE_ENTRIES = 250;
+const MAX_ENTRY_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_TOTAL_UNCOMPRESSED_BYTES = 8 * 1024 * 1024; // 8 MB
 
 export interface FileValidationResult {
   valid: boolean;
@@ -146,7 +149,7 @@ export function validateFileSignature(
 }
 
 /**
- * Safely extracts plain readable text from buffer for text/xml-based formats
+ * Safely extracts plain readable text from buffer for text-based formats
  * without executing any scripts or macros.
  */
 export function extractSafeTextFromBuffer(
@@ -173,38 +176,149 @@ function decodeXmlEntities(str: string): string {
     .replace(/&apos;/g, "'");
 }
 
+function stripTags(xml: string): string {
+  return decodeXmlEntities(
+    xml.replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim()
+  );
+}
+
+async function readZipEntrySafe(
+  zip: JSZip,
+  entryName: string,
+  budget: { remaining: number }
+): Promise<string> {
+  const entry = zip.file(entryName);
+  if (!entry) {
+    throw new Error(`Missing required Office entry: ${entryName}`);
+  }
+  const bytes = await entry.async("uint8array");
+  if (bytes.byteLength > MAX_ENTRY_BYTES) {
+    throw new Error(`Office entry ${entryName} exceeds 2 MB limit.`);
+  }
+  budget.remaining -= bytes.byteLength;
+  if (budget.remaining < 0) {
+    throw new Error("Office archive exceeds maximum uncompressed size limit.");
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+}
+
+function validateOfficeArchiveSafety(zip: JSZip): void {
+  const names = Object.keys(zip.files);
+  if (names.length === 0) {
+    throw new Error("Empty Office archive.");
+  }
+  if (names.length > MAX_ARCHIVE_ENTRIES) {
+    throw new Error("Office archive exceeds maximum entry count.");
+  }
+  for (const name of names) {
+    if (name.includes("..") || name.startsWith("/") || name.includes("\\")) {
+      throw new Error("Unsafe path detected inside Office archive.");
+    }
+    const lower = name.toLowerCase();
+    if (lower === "encryptioninfo" || lower === "encryptedpackage") {
+      throw new Error("Encrypted Office documents are not supported.");
+    }
+  }
+  if (!zip.file("[Content_Types].xml")) {
+    throw new Error("Invalid Office package: missing [Content_Types].xml.");
+  }
+}
+
+function parseDocxXml(xml: string): string {
+  const blocks: string[] = [];
+  // Match top-level tables and paragraphs in document order
+  const tokenRegex = /<w:tbl\b[\s\S]*?<\/w:tbl>|<w:p\b[\s\S]*?<\/w:p>/g;
+  const matches = xml.match(tokenRegex) ?? [];
+
+  for (const token of matches) {
+    if (token.startsWith("<w:tbl")) {
+      const rows = token.match(/<w:tr\b[\s\S]*?<\/w:tr>/g) ?? [];
+      for (const row of rows) {
+        const cells = row.match(/<w:tc\b[\s\S]*?<\/w:tc>/g) ?? [];
+        const cellTexts = cells.map((c) => stripTags(c)).filter(Boolean);
+        if (cellTexts.length > 0) {
+          blocks.push(`| ${cellTexts.join(" | ")} |`);
+        }
+      }
+    } else {
+      const styleMatch = /<w:pStyle\s+w:val="([^"]+)"/i.exec(token);
+      const styleVal = styleMatch?.[1] ?? "";
+      const text = stripTags(token);
+      if (!text) continue;
+
+      if (/^(Heading|Title)/i.test(styleVal)) {
+        const level = styleVal.includes("2") ? "##" : "#";
+        blocks.push(`${level} ${text}`);
+      } else {
+        blocks.push(text);
+      }
+    }
+  }
+
+  return blocks.join("\n").trim();
+}
+
+function parsePptxSlideXml(slideXml: string): {
+  title: string | null;
+  body: string;
+} {
+  let title: string | null = null;
+  const bodyLines: string[] = [];
+
+  const shapes = slideXml.match(/<p:sp\b[\s\S]*?<\/p:sp>/g) ?? [];
+  for (const sp of shapes) {
+    const isTitle = /type="(?:title|ctrTitle)"/i.test(sp);
+    const paragraphs = sp.match(/<a:p\b[\s\S]*?<\/a:p>/g) ?? [];
+    const lines = paragraphs.map((p) => stripTags(p)).filter(Boolean);
+    if (lines.length === 0) continue;
+
+    if (isTitle && !title) {
+      title = lines.join(" ");
+    } else {
+      bodyLines.push(...lines);
+    }
+  }
+
+  // Fallback if slide has text outside standard <p:sp> shapes
+  if (!title && bodyLines.length === 0) {
+    const fallbackParagraphs = slideXml.match(/<a:p\b[\s\S]*?<\/a:p>/g) ?? [];
+    bodyLines.push(
+      ...fallbackParagraphs.map((p) => stripTags(p)).filter(Boolean)
+    );
+  }
+
+  return { title, body: bodyLines.join("\n") };
+}
+
 /**
- * Safely extracts readable text from .docx and .pptx ZIP-XML archives
- * with a decompression cap to protect against ZIP bombs.
+ * Safely validates and extracts structured text from .docx and .pptx archives
+ * with ZIP-bomb, path-traversal, encryption, and package-metadata checks.
  */
 export async function extractOfficeTextFromBuffer(
   buffer: ArrayBuffer,
   extension: ".docx" | ".pptx"
 ): Promise<string> {
-  const MAX_XML_BYTES = 2 * 1024 * 1024;
-  const zip = await JSZip.loadAsync(buffer);
-
-  if (extension === ".docx") {
-    const docEntry = zip.file("word/document.xml");
-    if (!docEntry) {
-      throw new Error("Invalid DOCX archive: missing word/document.xml.");
-    }
-    const xml = await docEntry.async("string");
-    if (xml.length > MAX_XML_BYTES) {
-      throw new Error("DOCX content exceeds safe parsing size.");
-    }
-    const text = decodeXmlEntities(
-      xml
-        .replace(/<\/w:p>/g, "\n")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n\s+/g, "\n")
-        .trim()
-    );
-    return text.slice(0, 12000);
+  if (buffer.byteLength > MAX_UPLOAD_BYTES) {
+    throw new Error("Office file exceeds 5 MB limit.");
   }
 
-  // .pptx: extract slides in numerical order with [Slide N] markers
+  const zip = await JSZip.loadAsync(buffer);
+  validateOfficeArchiveSafety(zip);
+  const budget = { remaining: MAX_TOTAL_UNCOMPRESSED_BYTES };
+
+  if (extension === ".docx") {
+    const xml = await readZipEntrySafe(zip, "word/document.xml", budget);
+    const parsed = parseDocxXml(xml);
+    if (!parsed) {
+      throw new Error("No readable text found in DOCX document.");
+    }
+    return parsed.slice(0, 12000);
+  }
+
+  // PPTX: verify presentation.xml and presentation.xml.rels
+  await readZipEntrySafe(zip, "ppt/presentation.xml", budget);
+  await readZipEntrySafe(zip, "ppt/_rels/presentation.xml.rels", budget);
+
   const slideEntries = Object.keys(zip.files)
     .map((name) => {
       const match = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name);
@@ -218,27 +332,40 @@ export async function extractOfficeTextFromBuffer(
   }
 
   const parts: string[] = [];
-  let totalChars = 0;
-
   for (const slide of slideEntries.slice(0, 40)) {
-    const entry = zip.file(slide.name);
-    if (!entry) continue;
-    const xml = await entry.async("string");
-    totalChars += xml.length;
-    if (totalChars > MAX_XML_BYTES) break;
+    const slideXml = await readZipEntrySafe(zip, slide.name, budget);
+    const { title, body } = parsePptxSlideXml(slideXml);
 
-    const slideText = decodeXmlEntities(
-      xml
-        .replace(/<\/a:p>/g, "\n")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/[ \t]+/g, " ")
-        .replace(/\n\s+/g, "\n")
-        .trim()
-    );
-    if (slideText) {
-      parts.push(`[Slide ${slide.num}]\n${slideText}`);
+    let notesText = "";
+    const notesName = `ppt/notesSlides/notesSlide${slide.num}.xml`;
+    if (zip.file(notesName)) {
+      const notesXml = await readZipEntrySafe(zip, notesName, budget);
+      const notesParagraphs = notesXml.match(/<a:p\b[\s\S]*?<\/a:p>/g) ?? [];
+      notesText = notesParagraphs
+        .map((p) => stripTags(p))
+        .filter((t) => t && !/^\d+$/.test(t))
+        .join(" ");
+    }
+
+    const header = title
+      ? `[Slide ${slide.num}: ${title}]`
+      : `[Slide ${slide.num}]`;
+    const section = [
+      header,
+      body,
+      notesText ? `[Speaker Notes]: ${notesText}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    if (section.trim()) {
+      parts.push(section);
     }
   }
 
-  return parts.join("\n\n").slice(0, 12000);
+  const combined = parts.join("\n\n").trim();
+  if (!combined) {
+    throw new Error("No readable text found in PPTX presentation.");
+  }
+  return combined.slice(0, 12000);
 }

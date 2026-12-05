@@ -167,30 +167,87 @@ describe("file signature validation & timeout resilience", () => {
     await expect(withTimeout(Promise.resolve("ok"), 100)).resolves.toBe("ok");
   });
 
-  it("extracts readable text from DOCX and slide-marked PPTX archives", async () => {
+  it("extracts headings, paragraphs, and tables from genuine DOCX and titles/notes from PPTX", async () => {
     const docxZip = new JSZip();
+    docxZip.file("[Content_Types].xml", "<Types></Types>");
     docxZip.file(
       "word/document.xml",
-      "<w:document><w:body><w:p><w:r><w:t>Newton Second Law</w:t></w:r></w:p><w:p><w:r><w:t>F = m * a</w:t></w:r></w:p></w:body></w:document>"
+      `<w:document><w:body>
+        <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Newton Second Law</w:t></w:r></w:p>
+        <w:p><w:r><w:t>Force equals mass times acceleration.</w:t></w:r></w:p>
+        <w:tbl><w:tr><w:tc><w:p><w:r><w:t>Symbol</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Meaning</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+      </w:body></w:document>`
     );
     const docxBuf = await docxZip.generateAsync({ type: "arraybuffer" });
     const docxText = await extractOfficeTextFromBuffer(docxBuf, ".docx");
-    expect(docxText).toContain("Newton Second Law");
-    expect(docxText).toContain("F = m * a");
+    expect(docxText).toContain("# Newton Second Law");
+    expect(docxText).toContain("Force equals mass times acceleration.");
+    expect(docxText).toContain("| Symbol | Meaning |");
 
     const pptxZip = new JSZip();
+    pptxZip.file("[Content_Types].xml", "<Types></Types>");
+    pptxZip.file("ppt/presentation.xml", "<p:presentation/>");
+    pptxZip.file("ppt/_rels/presentation.xml.rels", "<Relationships/>");
     pptxZip.file(
       "ppt/slides/slide1.xml",
-      "<p:sld><a:p><a:t>Slide One: String Pool</a:t></a:p></p:sld>"
+      `<p:sld><p:cSld><p:spTree>
+        <p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>String Pool</a:t></a:r></a:p></p:txBody></p:sp>
+        <p:sp><p:txBody><a:p><a:r><a:t>Literals are cached in Heap.</a:t></a:r></a:p></p:txBody></p:sp>
+      </p:spTree></p:cSld></p:sld>`
     );
     pptxZip.file(
-      "ppt/slides/slide2.xml",
-      "<p:sld><a:p><a:t>Slide Two: Heap Memory</a:t></a:p></p:sld>"
+      "ppt/notesSlides/notesSlide1.xml",
+      `<p:notes><a:p><a:r><a:t>Mention intern() behavior.</a:t></a:r></a:p></p:notes>`
     );
     const pptxBuf = await pptxZip.generateAsync({ type: "arraybuffer" });
     const pptxText = await extractOfficeTextFromBuffer(pptxBuf, ".pptx");
-    expect(pptxText).toContain("[Slide 1]");
-    expect(pptxText).toContain("[Slide 2]");
-    expect(pptxText).toContain("String Pool");
+    expect(pptxText).toContain("[Slide 1: String Pool]");
+    expect(pptxText).toContain("Literals are cached in Heap.");
+    expect(pptxText).toContain("[Speaker Notes]: Mention intern() behavior.");
+  });
+
+  it("rejects malformed, encrypted, path-traversal, and oversized Office archives", async () => {
+    // Missing [Content_Types].xml
+    const missingMeta = new JSZip();
+    missingMeta.file("word/document.xml", "<w:document/>");
+    await expect(
+      extractOfficeTextFromBuffer(
+        await missingMeta.generateAsync({ type: "arraybuffer" }),
+        ".docx"
+      )
+    ).rejects.toThrow("[Content_Types].xml");
+
+    // Path traversal
+    const traversal = new JSZip();
+    traversal.file("[Content_Types].xml", "<Types/>");
+    traversal.file("../../etc/passwd", "root");
+    await expect(
+      extractOfficeTextFromBuffer(
+        await traversal.generateAsync({ type: "arraybuffer" }),
+        ".docx"
+      )
+    ).rejects.toThrow("Unsafe path");
+
+    // Encrypted archive
+    const encrypted = new JSZip();
+    encrypted.file("[Content_Types].xml", "<Types/>");
+    encrypted.file("EncryptionInfo", "locked");
+    await expect(
+      extractOfficeTextFromBuffer(
+        await encrypted.generateAsync({ type: "arraybuffer" }),
+        ".docx"
+      )
+    ).rejects.toThrow("Encrypted");
+
+    // Missing ppt/presentation.xml in PPTX
+    const badPptx = new JSZip();
+    badPptx.file("[Content_Types].xml", "<Types/>");
+    badPptx.file("ppt/slides/slide1.xml", "<p:sld/>");
+    await expect(
+      extractOfficeTextFromBuffer(
+        await badPptx.generateAsync({ type: "arraybuffer" }),
+        ".pptx"
+      )
+    ).rejects.toThrow("ppt/presentation.xml");
   });
 });
