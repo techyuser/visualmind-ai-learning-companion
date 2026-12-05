@@ -1,3 +1,5 @@
+import JSZip from "jszip";
+
 export const SUPPORTED_EXTENSIONS = [
   ".pdf",
   ".docx",
@@ -154,8 +156,89 @@ export function extractSafeTextFromBuffer(
   if (extension === ".txt" || extension === ".md") {
     return new TextDecoder("utf-8", { fatal: false }).decode(buffer).trim();
   }
-  // For binary formats (PDF/DOCX/PPTX/Images), return a clean summary or let Gemini multimodal handle PDF/images
   const raw = new TextDecoder("utf-8", { fatal: false }).decode(buffer);
-  const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ").replace(/\s+/g, " ").trim();
+  const printable = raw
+    .replace(/[^\x20-\x7E\n\r\t]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return printable.slice(0, 4000);
+}
+
+function decodeXmlEntities(str: string): string {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+/**
+ * Safely extracts readable text from .docx and .pptx ZIP-XML archives
+ * with a decompression cap to protect against ZIP bombs.
+ */
+export async function extractOfficeTextFromBuffer(
+  buffer: ArrayBuffer,
+  extension: ".docx" | ".pptx"
+): Promise<string> {
+  const MAX_XML_BYTES = 2 * 1024 * 1024;
+  const zip = await JSZip.loadAsync(buffer);
+
+  if (extension === ".docx") {
+    const docEntry = zip.file("word/document.xml");
+    if (!docEntry) {
+      throw new Error("Invalid DOCX archive: missing word/document.xml.");
+    }
+    const xml = await docEntry.async("string");
+    if (xml.length > MAX_XML_BYTES) {
+      throw new Error("DOCX content exceeds safe parsing size.");
+    }
+    const text = decodeXmlEntities(
+      xml
+        .replace(/<\/w:p>/g, "\n")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n\s+/g, "\n")
+        .trim()
+    );
+    return text.slice(0, 12000);
+  }
+
+  // .pptx: extract slides in numerical order with [Slide N] markers
+  const slideEntries = Object.keys(zip.files)
+    .map((name) => {
+      const match = /^ppt\/slides\/slide(\d+)\.xml$/.exec(name);
+      return match ? { name, num: Number(match[1]) } : null;
+    })
+    .filter((x): x is { name: string; num: number } => x !== null)
+    .sort((a, b) => a.num - b.num);
+
+  if (slideEntries.length === 0) {
+    throw new Error("Invalid PPTX archive: no slides found.");
+  }
+
+  const parts: string[] = [];
+  let totalChars = 0;
+
+  for (const slide of slideEntries.slice(0, 40)) {
+    const entry = zip.file(slide.name);
+    if (!entry) continue;
+    const xml = await entry.async("string");
+    totalChars += xml.length;
+    if (totalChars > MAX_XML_BYTES) break;
+
+    const slideText = decodeXmlEntities(
+      xml
+        .replace(/<\/a:p>/g, "\n")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n\s+/g, "\n")
+        .trim()
+    );
+    if (slideText) {
+      parts.push(`[Slide ${slide.num}]\n${slideText}`);
+    }
+  }
+
+  return parts.join("\n\n").slice(0, 12000);
 }

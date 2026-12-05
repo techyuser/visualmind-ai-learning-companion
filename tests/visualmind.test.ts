@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import JSZip from "jszip";
 import { withTimeout } from "../lib/ai/gemini-client";
 import { tryParseJson } from "../lib/ai/json-utils";
 import {
+  extractOfficeTextFromBuffer,
   extractSafeTextFromBuffer,
   validateFileSignature,
   validateUploadedFile,
@@ -163,5 +165,32 @@ describe("file signature validation & timeout resilience", () => {
     ).rejects.toThrow("Test AI call timed out after 20ms");
 
     await expect(withTimeout(Promise.resolve("ok"), 100)).resolves.toBe("ok");
+  });
+
+  it("extracts readable text from DOCX and slide-marked PPTX archives", async () => {
+    const docxZip = new JSZip();
+    docxZip.file(
+      "word/document.xml",
+      "<w:document><w:body><w:p><w:r><w:t>Newton Second Law</w:t></w:r></w:p><w:p><w:r><w:t>F = m * a</w:t></w:r></w:p></w:body></w:document>"
+    );
+    const docxBuf = await docxZip.generateAsync({ type: "arraybuffer" });
+    const docxText = await extractOfficeTextFromBuffer(docxBuf, ".docx");
+    expect(docxText).toContain("Newton Second Law");
+    expect(docxText).toContain("F = m * a");
+
+    const pptxZip = new JSZip();
+    pptxZip.file(
+      "ppt/slides/slide1.xml",
+      "<p:sld><a:p><a:t>Slide One: String Pool</a:t></a:p></p:sld>"
+    );
+    pptxZip.file(
+      "ppt/slides/slide2.xml",
+      "<p:sld><a:p><a:t>Slide Two: Heap Memory</a:t></a:p></p:sld>"
+    );
+    const pptxBuf = await pptxZip.generateAsync({ type: "arraybuffer" });
+    const pptxText = await extractOfficeTextFromBuffer(pptxBuf, ".pptx");
+    expect(pptxText).toContain("[Slide 1]");
+    expect(pptxText).toContain("[Slide 2]");
+    expect(pptxText).toContain("String Pool");
   });
 });

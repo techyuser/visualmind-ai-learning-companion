@@ -65,6 +65,11 @@ export function ConceptSelection({
                   <Clock className="h-3.5 w-3.5" />
                   <span>{concept.estimatedTime}</span>
                 </span>
+                {concept.sourceLocation && (
+                  <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 font-medium text-stone-600">
+                    Source: {concept.sourceLocation}
+                  </span>
+                )}
               </div>
 
               <h3 className="text-lg font-semibold text-stone-900">

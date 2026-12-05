@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import {
+  extractOfficeTextFromBuffer,
   extractSafeTextFromBuffer,
   validateFileSignature,
   validateUploadedFile,
@@ -32,9 +33,27 @@ export async function POST(request: Request) {
 
       let extractedText = "";
 
-      const ai = (check.isPdf || check.isImage) ? getGeminiClient() : null;
+      const ai = check.isPdf || check.isImage ? getGeminiClient() : null;
       if (check.extension === ".txt" || check.extension === ".md") {
         extractedText = extractSafeTextFromBuffer(buffer, check.extension);
+      } else if (
+        check.extension === ".docx" ||
+        check.extension === ".pptx"
+      ) {
+        try {
+          extractedText = await extractOfficeTextFromBuffer(
+            buffer,
+            check.extension
+          );
+        } catch {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Could not safely parse ${check.extension.toUpperCase()} document.`,
+            },
+            { status: 400 }
+          );
+        }
       } else if (ai) {
         try {
           const mimeType =
@@ -50,7 +69,7 @@ export async function POST(request: Request) {
                 },
               },
               {
-                text: "Extract the readable study text, headings, and key definitions from this document cleanly as plain text.",
+                text: "Extract the readable study text, headings, and key definitions from this document cleanly as plain text. Include [Page N] markers for multi-page PDFs.",
               },
             ],
           });

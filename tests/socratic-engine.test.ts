@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import {
+  EVAL_SUBJECT_SUITES,
+  evaluateVisualSceneQuality,
+  scoreSocraticEvaluation,
+} from "../lib/ai/eval-benchmark";
 import { buildFallbackKnowledgeGraph } from "../lib/ai/knowledge-analyzer";
 import {
   applyLearnerModelUpdate,
@@ -138,5 +143,49 @@ describe("Universal Socratic Reasoning Engine", () => {
     expect(fresh.learnerModel?.understoodConcepts).toEqual([]);
     expect(fresh.learnerModel?.questionsAsked).toEqual([]);
     expect(fresh.learnerModel?.difficultyLevel).toBe("STANDARD");
+  });
+
+  it("scores 6 evaluation dimensions and visual scene suitability across 9 subject suites", () => {
+    expect(EVAL_SUBJECT_SUITES).toHaveLength(9);
+
+    const sampleSuite = EVAL_SUBJECT_SUITES[0];
+    const mockSocratic = normalizeSocraticResponse({
+      assessment: {
+        classification: "MISCONCEPTION_DETECTED",
+        evidence: ["Learner confused Stack with Heap and SCP."],
+        misconceptions: ["Treats new String() as same SCP reference"],
+        missingKnowledge: ["Heap vs SCP allocation"],
+      },
+      learnerModelUpdate: {
+        understoodConcepts: [],
+        partialConcepts: ["scp"],
+        misconceptions: ["Stack vs Heap confusion"],
+        difficultyAdjustment: "MAINTAIN",
+      },
+      teachingDecision: {
+        action: "ADDRESS_MISCONCEPTION",
+        targetConcept: "scp",
+        reason: "Clarify Heap vs SCP",
+      },
+      tutorResponse: {
+        acknowledgement: "You mentioned both point to the same Stack object.",
+        question: "Where in Heap memory does new String() allocate compared to a literal in the SCP?",
+        questionType: "COMPARISON",
+        expectedEvidence: ["Heap outside SCP vs inside SCP"],
+      },
+      visualization: { shouldTrigger: true, sceneId: "s1", reason: "Show SCP" },
+      session: { objectiveProgress: "IN_PROGRESS", isComplete: false },
+    })!;
+
+    const evalRes = scoreSocraticEvaluation({
+      suite: sampleSuite,
+      socratic: mockSocratic,
+      isFallback: false,
+      latencyMs: 320,
+    });
+    expect(evalRes.overallScore).toBe(100);
+
+    const badVis = evaluateVisualSceneQuality(undefined, ["heap"]);
+    expect(badVis.passed).toBe(false);
   });
 });

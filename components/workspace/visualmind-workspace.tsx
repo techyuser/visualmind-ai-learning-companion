@@ -93,12 +93,64 @@ export function VisualMindWorkspace() {
   );
   const runCounterRef = useRef(1);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const SESSION_KEY = "visualmind_session_v1";
 
+  // Recover active session on browser refresh without re-running AI calls
   useEffect(() => {
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      try {
+        const saved = window.sessionStorage.getItem(SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as {
+            stage?: JourneyStage;
+            workspaceTab?: WorkspaceTab;
+            lesson?: Lesson | null;
+            extractedPreview?: string | null;
+            run?: RunState;
+          };
+          if (parsed.lesson && parsed.stage && parsed.stage !== "welcome") {
+            setLesson(parsed.lesson);
+            setStage(parsed.stage);
+            if (parsed.workspaceTab) setWorkspaceTab(parsed.workspaceTab);
+            if (parsed.extractedPreview !== undefined) {
+              setExtractedPreview(parsed.extractedPreview);
+            }
+            if (parsed.run) setRun(parsed.run);
+          }
+        }
+      } catch {
+        // Ignore corrupt sessionStorage
+      }
+    });
     return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
       abortControllerRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      if (stage === "welcome" || !lesson) {
+        window.sessionStorage.removeItem(SESSION_KEY);
+      } else {
+        window.sessionStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({
+            stage,
+            workspaceTab,
+            lesson,
+            extractedPreview,
+            run,
+          })
+        );
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [stage, workspaceTab, lesson, extractedPreview, run]);
 
   const nextRunId = () => {
     runCounterRef.current += 1;
@@ -371,9 +423,16 @@ export function VisualMindWorkspace() {
                           <h2 className="text-base font-semibold text-stone-900">
                             {concept.title}
                           </h2>
-                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
-                            {concept.estimatedTime}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {concept.sourceLocation && (
+                              <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                                {concept.sourceLocation}
+                              </span>
+                            )}
+                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                              {concept.estimatedTime}
+                            </span>
+                          </div>
                         </div>
                         <p className="text-sm text-stone-600">
                           {concept.description}

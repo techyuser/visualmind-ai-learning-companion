@@ -69,6 +69,7 @@ export interface Concept {
   title: string;
   description: string;
   deepExplanation?: string;
+  sourceLocation?: string;
   estimatedTime: string;
   visualizationType: string;
   difficulty?: string;

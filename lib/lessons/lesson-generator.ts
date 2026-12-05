@@ -72,6 +72,7 @@ export const GeneratedLessonSchema = z.object({
         title: z.string(),
         description: z.string(),
         deepExplanation: z.string().optional(),
+        sourceLocation: z.string().optional(),
         estimatedTime: z
           .union([z.string(), z.number()])
           .transform((v) => (typeof v === "number" ? `${v} min` : v))
@@ -159,6 +160,7 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
       "title": "Concept Title",
       "description": "Short 1-2 sentence summary",
       "deepExplanation": "Detailed 3-5 sentence deep explanation of how it works, internal behavior, rules, and pitfalls.",
+      "sourceLocation": "Page 1 / Slide 2 / Section Name (from [Page N] or [Slide N] markers if present)",
       "estimatedTime": "4 min",
       "visualizationType": "Interactive Concept Blocks",
       "learningObjectives": ["Objective 1"],
