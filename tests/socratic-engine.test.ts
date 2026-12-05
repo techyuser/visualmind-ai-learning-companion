@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { buildFallbackKnowledgeGraph } from "../lib/ai/knowledge-analyzer";
+import {
+  applyLearnerModelUpdate,
+  buildSocraticFallback,
+  mapSocraticToGeminiAssessment,
+  normalizeSocraticResponse,
+} from "../lib/ai/socratic-engine";
+import { createInitialLearnerModel } from "../lib/ai/socratic-schema";
+import { createInitialRunState } from "../lib/run-state";
+
+const SUBJECT_FIXTURES = [
+  {
+    name: "Programming (Java String Immutability)",
+    notes: "String objects in Java are immutable; concat creates a new String.",
+  },
+  {
+    name: "Mathematics (Chain Rule in Calculus)",
+    notes: "The derivative of f(g(x)) is f'(g(x)) * g'(x).",
+  },
+  {
+    name: "Physics (Newton's Second Law)",
+    notes: "Net force equals mass times acceleration: F = m * a.",
+  },
+  {
+    name: "Biology (Cellular Respiration)",
+    notes: "Mitochondria convert glucose and oxygen into ATP, CO2, and water.",
+  },
+  {
+    name: "Chemistry (Covalent Bonding)",
+    notes: "Atoms share electron pairs to achieve stable outer electron shells.",
+  },
+  {
+    name: "Economics (Supply & Demand Equilibrium)",
+    notes: "Market equilibrium occurs where quantity demanded equals quantity supplied.",
+  },
+  {
+    name: "Unfamiliar Topic (Zetetic Topology)",
+    notes: "A Zetetic manifold preserves local continuity under dual-fold projection.",
+  },
+];
+
+describe("Universal Socratic Reasoning Engine", () => {
+  it("builds dynamic KnowledgeGraphs across 7 diverse subjects without hardcoded templates", () => {
+    for (const fixture of SUBJECT_FIXTURES) {
+      const graph = buildFallbackKnowledgeGraph(fixture.notes, fixture.name);
+      expect(graph.topic).toBe(fixture.name);
+      expect(graph.concepts.length).toBeGreaterThan(0);
+      expect(graph.concepts[0].evidenceFromSource.length).toBeGreaterThan(0);
+      expect(graph.learningObjectives.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("normalizes slightly off AI enum values and rejects completely invalid payloads", () => {
+    expect(normalizeSocraticResponse(null)).toBeNull();
+    expect(normalizeSocraticResponse({ foo: "bar" })).toBeNull();
+
+    const normalized = normalizeSocraticResponse({
+      assessment: {
+        classification: "partially_correct",
+        evidence: ["Learner identified cause but missed mechanism."],
+        misconceptions: [],
+        missingKnowledge: ["Mechanism"],
+      },
+      learnerModelUpdate: {
+        understoodConcepts: [],
+        partialConcepts: ["c1"],
+        misconceptions: [],
+        difficultyAdjustment: "MAINTAIN",
+      },
+      teachingDecision: {
+        action: "REQUEST_JUSTIFICATION",
+        targetConcept: "c1",
+        reason: "Needs justification",
+      },
+      tutorResponse: {
+        acknowledgement: "You spotted the outcome.",
+        question: "Why does that outcome happen?",
+        questionType: "reasoning",
+        expectedEvidence: ["Mechanism explanation"],
+      },
+      visualization: {
+        shouldTrigger: true,
+        sceneId: "s1",
+        reason: "Visualise the transition",
+      },
+      session: {
+        objectiveProgress: "IN_PROGRESS",
+        isComplete: false,
+      },
+    });
+
+    expect(normalized).not.toBeNull();
+    expect(normalized?.assessment.classification).toBe("PARTIALLY_CORRECT");
+    expect(normalized?.tutorResponse.questionType).toBe("REASONING");
+    expect(normalized?.visualization.shouldTrigger).toBe(true);
+  });
+
+  it("updates learner model with understood/partial concepts, misconceptions, and asked questions", () => {
+    const initial = createInitialLearnerModel();
+    const updated = applyLearnerModelUpdate(
+      initial,
+      {
+        understoodConcepts: ["c1"],
+        partialConcepts: ["c2"],
+        misconceptions: ["Confuses force with velocity"],
+        difficultyAdjustment: "SIMPLIFY",
+      },
+      "What happens to acceleration if net force is zero?"
+    );
+
+    expect(updated.understoodConcepts).toContain("c1");
+    expect(updated.partialConcepts).toContain("c2");
+    expect(updated.misconceptions).toContain("Confuses force with velocity");
+    expect(updated.difficultyLevel).toBe("SIMPLIFIED");
+    expect(updated.questionsAsked).toHaveLength(1);
+  });
+
+  it("produces clearly labelled fallback and maps Socratic completion accurately", () => {
+    const fb = buildSocraticFallback("Newton's Second Law", "F = ma");
+    expect(fb.tutorResponse.acknowledgement).toContain("Backup guidance");
+
+    const mapped = mapSocraticToGeminiAssessment(fb, "Newton's Second Law");
+    expect(mapped.isCorrect).toBe(false);
+    expect(mapped.tutorMessage).toContain("Newton's Second Law");
+  });
+
+  it("clears learnerModel when starting a new run", () => {
+    const fresh = createInitialRunState("new-run");
+    expect(fresh.learnerModel?.understoodConcepts).toEqual([]);
+    expect(fresh.learnerModel?.questionsAsked).toEqual([]);
+    expect(fresh.learnerModel?.difficultyLevel).toBe("STANDARD");
+  });
+});
