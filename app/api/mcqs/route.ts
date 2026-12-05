@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import type { PracticeMcq } from "@/types/visualmind";
 
 const McqRequestSchema = z.object({
@@ -82,7 +83,7 @@ QUALITY STANDARD:
 - Each question must have 4 realistic options, 1 correctIndex (0-3), and a step-by-step explanation.`;
 
   const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash-lite",
+    model: GEMINI_MODEL,
     contents: `TOPIC: ${topicTitle}
 STUDY MATERIAL:
 """
@@ -129,16 +130,13 @@ export async function POST(request: Request) {
     }
 
     const { topicTitle, notesContext, count, offset, difficulty } = parsed.data;
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey || apiKey.trim() === "") {
+    const ai = getGeminiClient();
+    if (!ai) {
       return NextResponse.json(
         { ok: false, error: "GEMINI_API_KEY is missing." },
         { status: 503 }
       );
     }
-
-    const ai = new GoogleGenAI({ apiKey });
 
     // Split into chunks of 10 in parallel so Gemini never truncates large batches
     const chunks: Array<{ size: number; chunkOffset: number }> = [];

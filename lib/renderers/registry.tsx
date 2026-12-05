@@ -1,7 +1,30 @@
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import type { VisualScene } from "@/types/visualmind";
-import { BinarySearchCanvas } from "@/components/visualizations/binary-search/binary-search-canvas";
-import { ConceptBlocksCanvas } from "@/components/visualizations/concept-blocks-canvas";
+
+const BinarySearchCanvas = dynamic(
+  () =>
+    import("@/components/visualizations/binary-search/binary-search-canvas").then(
+      (m) => m.BinarySearchCanvas
+    ),
+  {
+    loading: () => (
+      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-6" />
+    ),
+  }
+);
+
+const ConceptBlocksCanvas = dynamic(
+  () =>
+    import("@/components/visualizations/concept-blocks-canvas").then(
+      (m) => m.ConceptBlocksCanvas
+    ),
+  {
+    loading: () => (
+      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-6" />
+    ),
+  }
+);
 
 export type SceneRenderer = (scene: VisualScene) => ReactNode;
 

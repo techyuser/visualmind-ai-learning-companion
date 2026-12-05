@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import {
-  analyzeKnowledge,
-  buildFallbackKnowledgeGraph,
-} from "@/lib/ai/knowledge-analyzer";
+import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
+import { tryParseJson } from "@/lib/ai/json-utils";
+import { buildFallbackKnowledgeGraph } from "@/lib/ai/knowledge-analyzer";
+import type { KnowledgeGraph } from "@/lib/ai/socratic-schema";
 import { BINARY_SEARCH_LESSON } from "@/lib/lessons/binary-search-lesson";
 import type { Lesson } from "@/types/visualmind";
 
@@ -266,29 +265,6 @@ Return ONLY valid JSON matching this exact structure (no markdown fences):
   ]
 }`;
 
-function tryParseJson(raw: string): unknown | null {
-  const trimmed = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "")
-    .trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    // Try extracting the outermost {...} object if extra text surrounded it
-    const first = trimmed.indexOf("{");
-    const last = trimmed.lastIndexOf("}");
-    if (first !== -1 && last > first) {
-      try {
-        return JSON.parse(trimmed.slice(first, last + 1));
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  }
-}
-
 function buildFallbackLesson(extractedText: string): Lesson {
   const lines = extractedText
     .split(/\n+/)
@@ -402,6 +378,43 @@ function buildFallbackLesson(extractedText: string): Lesson {
   };
 }
 
+function deriveKnowledgeGraphFromLesson(
+  data: z.infer<typeof GeneratedLessonSchema>,
+  extractedText: string
+): KnowledgeGraph {
+  return {
+    subject: data.subject,
+    topic: data.title,
+    sourceReferences: data.concepts.flatMap((c, i) =>
+      c.sourceEvidence.slice(0, 2).map((ex, j) => ({
+        id: `ref-${i + 1}-${j + 1}`,
+        excerpt: ex.slice(0, 240),
+      }))
+    ),
+    concepts: data.concepts.map((c, idx) => ({
+      id: `${c.id || "c"}-${idx + 1}`,
+      name: c.title,
+      description: c.deepExplanation ?? c.description,
+      keyPrinciples: c.learningObjectives,
+      prerequisites: [],
+      misconceptions: [],
+      evidenceFromSource: c.sourceEvidence,
+    })),
+    relationships: [],
+    learningObjectives: [
+      {
+        id: "obj-1",
+        description: data.practiceProblem.objective,
+        requiredUnderstanding: data.practiceProblem.requiredElements,
+        assessmentCriteria: [
+          "Accurate explanation grounded in the uploaded material",
+          extractedText.length > 0 ? "Clear cause-and-effect reasoning" : "",
+        ].filter(Boolean),
+      },
+    ],
+  };
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
@@ -426,8 +439,8 @@ export async function POST(request: Request) {
       });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey.trim() === "") {
+    const ai = getGeminiClient();
+    if (!ai) {
       return NextResponse.json({
         ok: true,
         lesson: {
@@ -437,8 +450,6 @@ export async function POST(request: Request) {
       });
     }
 
-    const knowledgePromise = analyzeKnowledge(extractedText);
-    const ai = new GoogleGenAI({ apiKey });
     const VALID_STATES = new Set([
       "normal",
       "active",
@@ -469,7 +480,7 @@ export async function POST(request: Request) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const response = await ai.models.generateContent({
-          model: "gemini-3.5-flash-lite",
+          model: GEMINI_MODEL,
           contents: `UPLOADED STUDY NOTES:\n"""\n${extractedText.slice(0, 10000)}\n"""\n\nGenerate the interactive Lesson JSON.${
             attempt === 1 ? " Return strictly valid JSON only." : ""
           }`,
@@ -513,14 +524,16 @@ export async function POST(request: Request) {
           })
           .filter((x): x is NonNullable<typeof x> => x !== null);
 
-        const { graph } = await knowledgePromise;
         const lesson: Lesson = {
           ...validated.data,
           concepts: validated.data.concepts.map((c, idx) => ({
             ...c,
             id: `${c.id || "c"}-${idx + 1}`,
           })),
-          knowledgeGraph: graph,
+          knowledgeGraph: deriveKnowledgeGraphFromLesson(
+            validated.data,
+            extractedText
+          ),
           practiceMcqs: validMcqs,
           codingProblems: validCodingProblems,
           scenes: validated.data.scenes.map((scene) => ({
@@ -566,12 +579,11 @@ export async function POST(request: Request) {
     }
 
     // Safe structured fallback if Gemini failed both attempts
-    const { graph } = await knowledgePromise;
     return NextResponse.json({
       ok: true,
       lesson: {
         ...buildFallbackLesson(extractedText),
-        knowledgeGraph: graph,
+        knowledgeGraph: buildFallbackKnowledgeGraph(extractedText),
       },
     });
   } catch {

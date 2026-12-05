@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import {
   Sparkles,
@@ -17,13 +18,47 @@ import { createInitialRunState } from "@/lib/run-state";
 import type { RunState } from "@/lib/tutor-schema";
 import type { Lesson } from "@/types/visualmind";
 import { WelcomeScreen } from "@/components/landing/welcome-screen";
-import { UploadStep } from "@/components/upload/upload-step";
-import { ConceptSelection } from "@/components/concepts/concept-selection";
-import { ProblemCard } from "@/components/problem-card";
-import { McqPractice } from "@/components/practice/mcq-practice";
-import { CodingLab } from "@/components/coding/coding-lab";
-import { TutorChat } from "@/components/tutor-chat";
-import { RunSummary } from "@/components/run-summary";
+
+const UploadStep = dynamic(
+  () => import("@/components/upload/upload-step").then((m) => m.UploadStep),
+  {
+    loading: () => (
+      <div className="mx-auto max-w-3xl p-8">
+        <div className="h-64 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+      </div>
+    ),
+  }
+);
+
+const ConceptSelection = dynamic(
+  () =>
+    import("@/components/concepts/concept-selection").then(
+      (m) => m.ConceptSelection
+    ),
+  {
+    loading: () => (
+      <div className="mx-auto max-w-4xl p-8">
+        <div className="h-56 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+      </div>
+    ),
+  }
+);
+
+const ProblemCard = dynamic(() =>
+  import("@/components/problem-card").then((m) => m.ProblemCard)
+);
+const McqPractice = dynamic(() =>
+  import("@/components/practice/mcq-practice").then((m) => m.McqPractice)
+);
+const CodingLab = dynamic(() =>
+  import("@/components/coding/coding-lab").then((m) => m.CodingLab)
+);
+const TutorChat = dynamic(() =>
+  import("@/components/tutor-chat").then((m) => m.TutorChat)
+);
+const RunSummary = dynamic(() =>
+  import("@/components/run-summary").then((m) => m.RunSummary)
+);
 
 type JourneyStage = "welcome" | "upload" | "concepts" | "workspace";
 type WorkspaceTab = "visual" | "overview" | "practice" | "coding" | "summary";
