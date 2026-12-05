@@ -35,6 +35,14 @@ const SUBJECT_FIXTURES = [
     notes: "Market equilibrium occurs where quantity demanded equals quantity supplied.",
   },
   {
+    name: "Engineering (PID Control Loop)",
+    notes: "A PID controller computes error e(t) and applies proportional, integral, and derivative terms.",
+  },
+  {
+    name: "History (Industrial Revolution Steam Power)",
+    notes: "Watt's separate condenser reduced heat loss, enabling factories to locate away from rivers.",
+  },
+  {
     name: "Unfamiliar Topic (Zetetic Topology)",
     notes: "A Zetetic manifold preserves local continuity under dual-fold projection.",
   },

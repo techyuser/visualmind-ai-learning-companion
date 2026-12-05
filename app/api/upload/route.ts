@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
 import {
   extractSafeTextFromBuffer,
+  validateFileSignature,
   validateUploadedFile,
 } from "@/lib/document/extract";
 
@@ -21,6 +22,14 @@ export async function POST(request: Request) {
       }
 
       const buffer = await file.arrayBuffer();
+      const sigCheck = validateFileSignature(buffer, check.extension);
+      if (!sigCheck.valid) {
+        return NextResponse.json(
+          { ok: false, error: sigCheck.error ?? "Invalid file signature." },
+          { status: 400 }
+        );
+      }
+
       let extractedText = "";
 
       const ai = (check.isPdf || check.isImage) ? getGeminiClient() : null;

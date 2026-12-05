@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { GEMINI_MODEL, getGeminiClient } from "@/lib/ai/gemini-client";
+import { GEMINI_MODEL, getGeminiClient, withTimeout } from "@/lib/ai/gemini-client";
 import { tryParseJson } from "@/lib/ai/json-utils";
 import { buildFallbackKnowledgeGraph } from "@/lib/ai/knowledge-analyzer";
 import { BINARY_SEARCH_LESSON } from "@/lib/lessons/binary-search-lesson";
@@ -52,17 +52,19 @@ export async function POST(request: Request) {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const response = await ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: `UPLOADED STUDY NOTES:\n"""\n${extractedText.slice(0, 10000)}\n"""\n\nGenerate the interactive Lesson JSON.${
-            attempt === 1 ? " Return strictly valid JSON only." : ""
-          }`,
-          config: {
-            systemInstruction: LESSON_SYSTEM_PROMPT,
-            responseMimeType: "application/json",
-            temperature: attempt === 0 ? 0.25 : 0.1,
-          },
-        });
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model: GEMINI_MODEL,
+            contents: `UPLOADED STUDY NOTES:\n"""\n${extractedText.slice(0, 10000)}\n"""\n\nGenerate the interactive Lesson JSON.${
+              attempt === 1 ? " Return strictly valid JSON only." : ""
+            }`,
+            config: {
+              systemInstruction: LESSON_SYSTEM_PROMPT,
+              responseMimeType: "application/json",
+              temperature: attempt === 0 ? 0.25 : 0.1,
+            },
+          })
+        );
 
         const rawJson = tryParseJson(response.text ?? "");
         if (!rawJson || typeof rawJson !== "object") continue;

@@ -34,6 +34,13 @@ const RENDERER_REGISTRY: Record<string, SceneRenderer> = {
 };
 
 export function renderVisualScene(scene: VisualScene): ReactNode {
+  if (!scene || !Array.isArray(scene.steps) || scene.steps.length === 0) {
+    return (
+      <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center text-sm text-stone-600">
+        No visual steps available for this scene.
+      </div>
+    );
+  }
   const renderer = RENDERER_REGISTRY[scene.visualType];
   if (!renderer) {
     return <ConceptBlocksCanvas scene={scene} />;

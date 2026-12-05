@@ -1,6 +1,6 @@
 import { FALLBACK_BANNER } from "@/lib/fallback";
 import type { GeminiAssessment, RunState } from "@/lib/tutor-schema";
-import { GEMINI_MODEL, getGeminiClient } from "./gemini-client";
+import { GEMINI_MODEL, getGeminiClient, withTimeout } from "./gemini-client";
 import { tryParseJson } from "./json-utils";
 import {
   createInitialLearnerModel,
@@ -315,18 +315,20 @@ Assess the learner's reasoning, update the learner model, choose the best teachi
 
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const response = await ai.models.generateContent({
-        model: GEMINI_MODEL,
-        contents:
-          attempt === 0
-            ? prompt
-            : `${prompt}\n\nYour previous response failed JSON validation. Return strictly valid JSON matching the schema.`,
-        config: {
-          systemInstruction: UNIVERSAL_SOCRATIC_SYSTEM_PROMPT,
-          responseMimeType: "application/json",
-          temperature: attempt === 0 ? 0.25 : 0.1,
-        },
-      });
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents:
+            attempt === 0
+              ? prompt
+              : `${prompt}\n\nYour previous response failed JSON validation. Return strictly valid JSON matching the schema.`,
+          config: {
+            systemInstruction: UNIVERSAL_SOCRATIC_SYSTEM_PROMPT,
+            responseMimeType: "application/json",
+            temperature: attempt === 0 ? 0.25 : 0.1,
+          },
+        })
+      );
 
       const parsedJson = tryParseJson(response.text ?? "");
       const normalized = normalizeSocraticResponse(parsedJson);

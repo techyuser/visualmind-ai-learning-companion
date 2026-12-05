@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { withTimeout } from "../lib/ai/gemini-client";
 import { tryParseJson } from "../lib/ai/json-utils";
 import {
   extractSafeTextFromBuffer,
+  validateFileSignature,
   validateUploadedFile,
 } from "../lib/document/extract";
 import { BINARY_SEARCH_LESSON } from "../lib/lessons/binary-search-lesson";
@@ -137,5 +139,29 @@ describe("lesson generator helpers", () => {
     expect(graph.topic).toBe("HTTP Caching");
     expect(graph.concepts[0].name).toBe("Cache-Control");
     expect(graph.learningObjectives[0].description).toBe("Explain max-age");
+  });
+});
+
+describe("file signature validation & timeout resilience", () => {
+  it("accepts valid PDF/PNG/TXT signatures and rejects spoofed or binary payloads", () => {
+    const validPdf = new TextEncoder().encode("%PDF-1.7 sample").buffer;
+    expect(validateFileSignature(validPdf, ".pdf").valid).toBe(true);
+
+    const spoofedPdf = new TextEncoder().encode("MZ_FAKE_EXE").buffer;
+    expect(validateFileSignature(spoofedPdf, ".pdf").valid).toBe(false);
+
+    const validPng = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]).buffer;
+    expect(validateFileSignature(validPng, ".png").valid).toBe(true);
+
+    const binaryTxt = new Uint8Array([0x41, 0x00, 0x42]).buffer;
+    expect(validateFileSignature(binaryTxt, ".txt").valid).toBe(false);
+  });
+
+  it("rejects hung promises cleanly via withTimeout", async () => {
+    await expect(
+      withTimeout(new Promise(() => {}), 20, "Test AI call")
+    ).rejects.toThrow("Test AI call timed out after 20ms");
+
+    await expect(withTimeout(Promise.resolve("ok"), 100)).resolves.toBe("ok");
   });
 });

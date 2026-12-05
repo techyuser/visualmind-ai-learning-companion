@@ -176,7 +176,8 @@ export function applyPrecheckRedirect(
     { role: "learner", content: trimmed || "(empty submission)" },
   ];
 
-  const topicName = run.customProblem?.title ?? "Binary Search";
+  const topicName =
+    run.customProblem?.title ?? run.knowledgeGraph?.topic ?? "Binary Search";
   const redirectText =
     precheckType === "injection"
       ? `I'm here only to guide you through ${topicName}. Please share your step-by-step explanation.`
