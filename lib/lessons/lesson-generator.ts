@@ -419,7 +419,272 @@ export function normalizeGeneratedLesson(
   };
 }
 
+function inferAlgorithmApproach(text: string): {
+  pattern: string;
+  strategy: string;
+  complexity: string;
+} {
+  const lower = text.toLowerCase();
+  if (lower.includes("merge sort") || lower.includes("sort an array") || lower.includes("sorting")) {
+    return {
+      pattern: "Divide & Conquer (Merge Sort / Heap Sort)",
+      strategy:
+        "Split the array recursively into halves until subarrays have size 1, then merge sorted halves using two pointers in O(n) per level.",
+      complexity: "Time: O(n log n) guaranteed | Space: O(n) for Merge Sort (or O(1) extra for Heap Sort)",
+    };
+  }
+  if (lower.includes("binary search")) {
+    return {
+      pattern: "Binary Search on Sorted Search Space",
+      strategy:
+        "Maintain low and high bounds, inspect mid = low + Math.floor((high - low) / 2), and discard half the search space each step.",
+      complexity: "Time: O(log n) | Space: O(1)",
+    };
+  }
+  if (lower.includes("two pointer") || lower.includes("sliding window")) {
+    return {
+      pattern: "Two Pointers / Sliding Window",
+      strategy:
+        "Maintain left and right indices to expand or shrink a valid window in a single linear pass without nested loops.",
+      complexity: "Time: O(n) | Space: O(1)",
+    };
+  }
+  if (lower.includes("hash") || lower.includes("two sum")) {
+    return {
+      pattern: "Hash Map Lookup",
+      strategy:
+        "Store previously seen values/indices in a hash map so each element checks its complement in O(1) average time.",
+      complexity: "Time: O(n) | Space: O(n)",
+    };
+  }
+  if (lower.includes("dynamic programming") || lower.includes("dp")) {
+    return {
+      pattern: "Dynamic Programming (State Transition)",
+      strategy:
+        "Define subproblem state, identify base cases, and build the optimal answer bottom-up or with memoization.",
+      complexity: "Time: O(n * states) | Space: O(n) or O(1) optimized",
+    };
+  }
+  return {
+    pattern: "Structured Problem Decomposition",
+    strategy:
+      "Identify input constraints, trace a small example by hand, choose the optimal data structure, and verify edge cases (empty, duplicates, negatives).",
+    complexity: "Analyze time and space against the stated constraints.",
+  };
+}
+
+function buildProblemFallbackLesson(extractedText: string): Lesson | null {
+  const platformMatch = /^Platform:\s*(.+)$/m.exec(extractedText);
+  const problemMatch = /^Problem:\s*(.+)$/m.exec(extractedText);
+  if (!platformMatch || !problemMatch) return null;
+
+  const platform = platformMatch[1].trim();
+  const title = problemMatch[1].trim().slice(0, 80);
+  const topicsMatch = /^Topics:\s*(.+)$/m.exec(extractedText);
+  const topics = topicsMatch ? topicsMatch[1].trim() : "Algorithms & Data Structures";
+
+  const stmtMatch = /Problem Statement:\s*([\s\S]*?)(?:\nExample 1:|\nConstraints:|\nExample Testcases:|\nStarter Signature|$)/i.exec(
+    extractedText
+  );
+  const statement = (stmtMatch?.[1] ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 420);
+
+  const inputMatch = /Input:\s*([^\n]+)/i.exec(extractedText);
+  const outputMatch = /Output:\s*([^\n]+)/i.exec(extractedText);
+  const sampleInput = inputMatch?.[1]?.trim() ?? "nums = [5, 2, 3, 1]";
+  const sampleOutput = outputMatch?.[1]?.trim() ?? "[1, 2, 3, 5]";
+
+  const approach = inferAlgorithmApproach(extractedText);
+  const codingProblems = buildFallbackCodingProblems(extractedText, title);
+
+  return {
+    id: `lesson-problem-${Date.now()}`,
+    title,
+    subject: `${platform} • ${topics}`,
+    openingQuestion: `For "${title}", given ${sampleInput}, why does a naive O(n²) approach fall short under the constraints, and which ${approach.pattern} step would you apply first?`,
+    concepts: [
+      {
+        id: "c1",
+        title: `Problem Breakdown: ${title}`,
+        description: statement || `Core requirements and constraints for ${title}.`,
+        deepExplanation: `${statement}\n\nKey Sample: ${sampleInput} → ${sampleOutput}. Always check edge cases such as empty/single-element inputs, duplicate values, and negative numbers.`,
+        sourceLocation: platform,
+        estimatedTime: "4 min",
+        visualizationType: "Interactive Concept Blocks",
+        learningObjectives: [
+          `Understand the input/output contract of ${title}`,
+          "Identify edge cases and constraint limits before coding",
+        ],
+        sourceEvidence: [
+          `Platform: ${platform}`,
+          `Topics: ${topics}`,
+          `Example: ${sampleInput} → ${sampleOutput}`,
+        ],
+      },
+      {
+        id: "c2",
+        title: `Optimal Approach: ${approach.pattern}`,
+        description: approach.strategy,
+        deepExplanation: `${approach.strategy}\n\nComplexity Target: ${approach.complexity}.`,
+        sourceLocation: "Approach & Complexity",
+        estimatedTime: "5 min",
+        visualizationType: "Interactive Concept Blocks",
+        learningObjectives: [
+          `Apply ${approach.pattern} to solve ${title}`,
+          `Verify ${approach.complexity}`,
+        ],
+        sourceEvidence: [approach.strategy, approach.complexity],
+      },
+    ],
+    scenes: [
+      {
+        id: "s1",
+        title: `Approach Walkthrough: ${title}`,
+        narration: `Trace ${approach.pattern} step-by-step on ${sampleInput}.`,
+        visualType: "concept-blocks",
+        steps: [
+          {
+            id: "step-1",
+            action: "Step 1: Inspect Input & Constraints",
+            caption: `Start with ${sampleInput} and identify the target transformation.`,
+            visualState: {
+              exampleCode: `// Input: ${sampleInput}\n// Expected Output: ${sampleOutput}`,
+              containers: [
+                {
+                  id: "input",
+                  title: "Input State",
+                  subtitle: platform,
+                  tone: "indigo",
+                  items: [
+                    { label: "Input", value: sampleInput, state: "active" },
+                    { label: "Target", value: sampleOutput, state: "normal" },
+                  ],
+                },
+                {
+                  id: "strategy",
+                  title: "Chosen Pattern",
+                  subtitle: approach.complexity,
+                  tone: "amber",
+                  items: [
+                    { label: "Pattern", value: approach.pattern, state: "immutable" },
+                  ],
+                },
+              ],
+              pointers: [
+                { from: "Input", to: approach.pattern, label: "apply strategy" },
+              ],
+            },
+            explanation:
+              statement ||
+              `Examine the input shape and constraints to select an optimal algorithm.`,
+            checkpointQuestion: `Which approach best fits ${title}?`,
+            checkpointOptions: [
+              approach.pattern,
+              "Brute-force nested loops regardless of constraints",
+            ],
+            correctOptionIndex: 0,
+          },
+          {
+            id: "step-2",
+            action: "Step 2: Decompose / Process",
+            caption: approach.strategy,
+            visualState: {
+              exampleCode: codingProblems?.[0]?.starterCode ?? `// Apply ${approach.pattern}`,
+              containers: [
+                {
+                  id: "process",
+                  title: "Core Transformation",
+                  subtitle: approach.pattern,
+                  tone: "indigo",
+                  items: [
+                    { label: "Step", value: "Break down & process subproblems", state: "active" },
+                    { label: "Invariant", value: "Preserve correctness on every step", state: "highlight" },
+                  ],
+                },
+              ],
+              comparison: approach.complexity,
+            },
+            explanation: approach.strategy,
+          },
+          {
+            id: "step-3",
+            action: "Step 3: Verified Result",
+            caption: `Produces ${sampleOutput} within ${approach.complexity}.`,
+            visualState: {
+              exampleCode: `// Output: ${sampleOutput}\n// ${approach.complexity}`,
+              containers: [
+                {
+                  id: "output",
+                  title: "Final Output",
+                  subtitle: "Verified",
+                  tone: "emerald",
+                  items: [
+                    { label: "Result", value: sampleOutput, state: "highlight" },
+                    { label: "Complexity", value: approach.complexity, state: "normal" },
+                  ],
+                },
+              ],
+            },
+            explanation: `Verify edge cases (empty input, duplicates, negative values) and confirm ${approach.complexity}.`,
+          },
+        ],
+      },
+    ],
+    practiceProblem: {
+      title: `Approach Practice: ${title}`,
+      objective: `Explain your ${approach.pattern} approach for ${title}, trace ${sampleInput} → ${sampleOutput}, and justify the time/space complexity.`,
+      notes: [
+        statement || `Problem: ${title}`,
+        `Topics: ${topics}`,
+        `Strategy: ${approach.strategy}`,
+        approach.complexity,
+        `Sample: ${sampleInput} → ${sampleOutput}`,
+      ],
+      requiredElements: [
+        "Chosen algorithm/pattern and why brute force is suboptimal",
+        `Step-by-step trace on ${sampleInput}`,
+        "Time and space complexity + edge cases",
+      ],
+      referenceSolutionText: `${approach.pattern}: ${approach.strategy} (${approach.complexity}).`,
+    },
+    practiceMcqs: [
+      {
+        id: "mcq-prob-1",
+        question: `Which strategy is most appropriate for "${title}" given its constraints?`,
+        options: [
+          approach.pattern,
+          "Unbounded brute-force recursion without memoization",
+          "Ignoring edge cases like duplicates or empty inputs",
+          "Random shuffling until sorted",
+        ],
+        correctIndex: 0,
+        explanation: `${approach.pattern} achieves ${approach.complexity}.`,
+      },
+      {
+        id: "mcq-prob-2",
+        question: `For ${sampleInput} in "${title}", what should the algorithm return?`,
+        options: [
+          sampleOutput,
+          sampleInput,
+          "null / undefined",
+          "0",
+        ],
+        correctIndex: 0,
+        explanation: `Applying ${approach.pattern} transforms ${sampleInput} into ${sampleOutput}.`,
+      },
+    ],
+    codingProblems,
+  };
+}
+
 export function buildFallbackLesson(extractedText: string): Lesson {
+  const problemLesson = buildProblemFallbackLesson(extractedText);
+  if (problemLesson) {
+    return problemLesson;
+  }
+
   const lines = extractedText
     .split(/\n+/)
     .map((l) => l.trim())

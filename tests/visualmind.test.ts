@@ -362,4 +362,29 @@ describe("problem link URL parsing & HTML stripping", () => {
       stripHtmlToText("<p>Given an array <code>nums</code> &amp; target.</p>")
     ).toBe("Given an array nums & target.");
   });
+
+  it("builds a rich approach-focused fallback lesson for LeetCode/HackerRank/Codeforces problems", () => {
+    const lesson = buildFallbackLesson(
+      [
+        "Platform: LeetCode",
+        "Problem: 912. Sort an Array (Medium)",
+        "Topics: Array, Divide and Conquer, Sorting, Merge Sort",
+        "URL: https://leetcode.com/problems/sort-an-array/",
+        "",
+        "Problem Statement:",
+        "Given an array of integers nums, sort the array in ascending order in O(nlog(n)) time complexity.",
+        "Example 1:",
+        "Input: nums = [5,2,3,1]",
+        "Output: [1,2,3,5]",
+      ].join("\n")
+    );
+
+    expect(lesson.title).toBe("912. Sort an Array (Medium)");
+    expect(lesson.subject).toContain("LeetCode");
+    expect(lesson.concepts).toHaveLength(2);
+    expect(lesson.scenes[0].steps).toHaveLength(3);
+    expect(lesson.openingQuestion).toContain("912. Sort an Array (Medium)");
+    expect(lesson.codingProblems).toHaveLength(2);
+    expect(lesson.practiceMcqs).toHaveLength(2);
+  });
 });
