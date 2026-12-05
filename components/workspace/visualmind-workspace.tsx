@@ -1,0 +1,426 @@
+"use client";
+
+import { useRef, useState } from "react";
+import {
+  Sparkles,
+  BookOpen,
+  PlayCircle,
+  Award,
+  MessageSquare,
+  Upload,
+  Code2,
+  ArrowLeft,
+} from "lucide-react";
+import { BINARY_SEARCH_LESSON } from "@/lib/lessons/binary-search-lesson";
+import { renderVisualScene } from "@/lib/renderers/registry";
+import { createInitialRunState } from "@/lib/run-state";
+import type { RunState } from "@/lib/tutor-schema";
+import type { Lesson } from "@/types/visualmind";
+import { WelcomeScreen } from "@/components/landing/welcome-screen";
+import { UploadStep } from "@/components/upload/upload-step";
+import { ConceptSelection } from "@/components/concepts/concept-selection";
+import { ProblemCard } from "@/components/problem-card";
+import { McqPractice } from "@/components/practice/mcq-practice";
+import { CodingLab } from "@/components/coding/coding-lab";
+import { TutorChat } from "@/components/tutor-chat";
+import { RunSummary } from "@/components/run-summary";
+
+type JourneyStage = "welcome" | "upload" | "concepts" | "workspace";
+type WorkspaceTab = "visual" | "overview" | "practice" | "coding" | "summary";
+
+export function VisualMindWorkspace() {
+  const [stage, setStage] = useState<JourneyStage>("welcome");
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("visual");
+  const [lesson, setLesson] = useState<Lesson>(BINARY_SEARCH_LESSON);
+  const [extractedPreview, setExtractedPreview] = useState<string | null>(null);
+
+  const [run, setRun] = useState<RunState>(() => createInitialRunState());
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [visualPromptReason, setVisualPromptReason] = useState<string | null>(
+    null
+  );
+  const runCounterRef = useRef(1);
+
+  const nextRunId = () => {
+    runCounterRef.current += 1;
+    return `run_${runCounterRef.current}`;
+  };
+
+  const sendTurn = async (
+    message: string,
+    action: "submit" | "show_solution"
+  ) => {
+    if (isLoading || run.status === "completed") return;
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ run, message, action }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "Unable to process your submission.");
+        return;
+      }
+
+      setRun(data.run);
+      if (data.socraticMeta?.shouldTriggerVisualization) {
+        setVisualPromptReason(
+          data.socraticMeta.visualizationReason ??
+            "Watch the visual demonstration to see this concept in action."
+        );
+      } else {
+        setVisualPromptReason(null);
+      }
+    } catch {
+      setError("Network error while contacting the tutor. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleStartNewRun = () => {
+    const fresh = createInitialRunState(nextRunId());
+    fresh.customProblem = lesson.practiceProblem ?? null;
+    fresh.knowledgeGraph = lesson.knowledgeGraph ?? null;
+    setRun(fresh);
+    setVisualPromptReason(null);
+    setError(null);
+    setIsLoading(false);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF9F6] text-stone-900">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-xs font-semibold focus:text-white focus:shadow-md"
+      >
+        Skip to main content
+      </a>
+      {/* Editorial Header */}
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setStage("welcome")}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <div className="text-sm font-bold tracking-tight text-stone-900">
+                VISUALMIND AI
+              </div>
+              <div className="text-[11px] text-stone-500">
+                Don&apos;t just read it. Watch it happen.
+              </div>
+            </div>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {stage === "workspace" && (
+              <button
+                type="button"
+                onClick={() => setStage("concepts")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back to Concepts</span>
+              </button>
+            )}
+            {stage !== "welcome" && (
+              <button
+                type="button"
+                onClick={() => setStage("upload")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload Notes</span>
+              </button>
+            )}
+            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700">
+              {stage === "welcome" || stage === "upload"
+                ? "Universal Visual Studio"
+                : lesson.title}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* Journey Stages */}
+      {stage === "welcome" && (
+        <WelcomeScreen
+          onStartLearning={() => setStage("upload")}
+          onExploreDemo={() => {
+            setLesson(BINARY_SEARCH_LESSON);
+            setRun(createInitialRunState(nextRunId()));
+            setWorkspaceTab("visual");
+            setStage("workspace");
+          }}
+        />
+      )}
+
+      {stage === "upload" && (
+        <UploadStep
+          onBack={() => setStage("welcome")}
+          onLessonReady={(generatedLesson, preview) => {
+            setLesson(generatedLesson);
+            setExtractedPreview(preview);
+            const fresh = createInitialRunState(nextRunId());
+            fresh.customProblem = generatedLesson.practiceProblem ?? null;
+            fresh.knowledgeGraph = generatedLesson.knowledgeGraph ?? null;
+            setRun(fresh);
+            setVisualPromptReason(null);
+            setStage("concepts");
+          }}
+        />
+      )}
+
+      {stage === "concepts" && (
+        <ConceptSelection
+          lesson={lesson}
+          extractedPreview={extractedPreview}
+          onBack={() => setStage("upload")}
+          onSelectConcept={() => {
+            setWorkspaceTab("visual");
+            setStage("workspace");
+          }}
+        />
+      )}
+
+      {stage === "workspace" && (
+        <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+          {/* Learning Navigation */}
+          <nav
+            aria-label="Lesson sections"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div
+              role="tablist"
+              aria-label="Workspace sections"
+              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-1 shadow-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === "visual"}
+                onClick={() => setWorkspaceTab("visual")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  workspaceTab === "visual"
+                    ? "bg-indigo-600 text-white"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <PlayCircle className="h-3.5 w-3.5" />
+                <span>Visual Lesson</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === "overview"}
+                onClick={() => setWorkspaceTab("overview")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  workspaceTab === "overview"
+                    ? "bg-indigo-600 text-white"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>Concept Overview</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === "practice"}
+                onClick={() => setWorkspaceTab("practice")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  workspaceTab === "practice"
+                    ? "bg-indigo-600 text-white"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>Practice</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === "coding"}
+                onClick={() => setWorkspaceTab("coding")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  workspaceTab === "coding"
+                    ? "bg-indigo-600 text-white"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <Code2 className="h-3.5 w-3.5" />
+                <span>Coding Lab</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={workspaceTab === "summary"}
+                onClick={() => setWorkspaceTab("summary")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  workspaceTab === "summary"
+                    ? "bg-indigo-600 text-white"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <Award className="h-3.5 w-3.5" />
+                <span>Understanding Summary</span>
+              </button>
+            </div>
+          </nav>
+
+          {/* Main Visual Canvas (majority width) + Socratic Tutor */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-7 xl:col-span-8">
+              {workspaceTab === "visual" && lesson.scenes[0] && (
+                renderVisualScene(lesson.scenes[0])
+              )}
+
+              {workspaceTab === "overview" && (
+                <div className="space-y-5">
+                  <section
+                    aria-label="Deep Concept Explanations"
+                    className="space-y-4"
+                  >
+                    {lesson.concepts.map((concept) => (
+                      <article
+                        key={concept.id}
+                        className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+                      >
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <h2 className="text-base font-semibold text-stone-900">
+                            {concept.title}
+                          </h2>
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                            {concept.estimatedTime}
+                          </span>
+                        </div>
+                        <p className="text-sm text-stone-600">
+                          {concept.description}
+                        </p>
+                        {concept.deepExplanation && (
+                          <div className="mt-3 rounded-xl border border-stone-100 bg-stone-50 p-4 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">
+                            {concept.deepExplanation}
+                          </div>
+                        )}
+                        {concept.sourceEvidence.length > 0 && (
+                          <ul className="mt-3 space-y-1 border-t border-stone-100 pt-3 text-xs text-stone-600">
+                            {concept.sourceEvidence.map((ev, i) => (
+                              <li key={i} className="flex gap-2">
+                                <span className="text-indigo-500">•</span>
+                                <span>{ev}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </article>
+                    ))}
+                  </section>
+
+                  <ProblemCard
+                    traceValidated={Boolean(run.traceValidated)}
+                    customProblem={run.customProblem}
+                  />
+                </div>
+              )}
+
+              {workspaceTab === "coding" && (
+                <CodingLab
+                  key={lesson.id}
+                  problems={lesson.codingProblems ?? []}
+                />
+              )}
+
+              {workspaceTab === "practice" && (
+                <div className="space-y-5">
+                  <McqPractice
+                    key={`mcq-${lesson.id}`}
+                    initialMcqs={lesson.practiceMcqs ?? []}
+                    topicTitle={lesson.title}
+                    notesContext={
+                      extractedPreview ??
+                      lesson.concepts
+                        .map((c) => `${c.title}: ${c.description} ${c.sourceEvidence.join(" ")}`)
+                        .join("\n")
+                    }
+                  />
+                  <ProblemCard
+                    traceValidated={Boolean(run.traceValidated)}
+                    customProblem={run.customProblem}
+                  />
+                </div>
+              )}
+
+              {workspaceTab === "coding" && (
+                <CodingLab
+                  key={`coding-${lesson.id}`}
+                  problems={lesson.codingProblems ?? []}
+                />
+              )}
+
+              {workspaceTab === "summary" && (
+                <div className="space-y-4">
+                  {run.status === "completed" ? (
+                    <RunSummary run={run} onStartNewRun={handleStartNewRun} />
+                  ) : (
+                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
+                      <Award className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
+                      <h3 className="text-sm font-semibold text-stone-900">
+                        Complete a Practice Run to Unlock Your Summary
+                      </h3>
+                      <p className="mt-1 text-xs text-stone-500">
+                        Explain your Binary Search trace to the AI Tutor on the
+                        right (or click Show Solution) to receive your
+                        understanding label and next step.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Tutor Area */}
+            <aside
+              aria-label="Socratic AI Tutor"
+              className="flex flex-col gap-5 lg:col-span-5 xl:col-span-4"
+            >
+              {visualPromptReason && workspaceTab !== "visual" && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-950">
+                  <span>{visualPromptReason}</span>
+                  <button
+                    type="button"
+                    onClick={() => setWorkspaceTab("visual")}
+                    className="shrink-0 rounded-lg bg-indigo-600 px-2.5 py-1 font-semibold text-white hover:bg-indigo-700"
+                  >
+                    Watch Visual
+                  </button>
+                </div>
+              )}
+              <TutorChat
+                run={run}
+                isLoading={isLoading}
+                error={error}
+                openingQuestion={lesson.openingQuestion}
+                onSubmitMessage={(msg) => sendTurn(msg, "submit")}
+                onShowSolution={() => sendTurn("", "show_solution")}
+              />
+              {workspaceTab !== "summary" && (
+                <RunSummary run={run} onStartNewRun={handleStartNewRun} />
+              )}
+            </aside>
+          </div>
+        </main>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,413 @@
+"use client";
+
+import { useState, type KeyboardEvent } from "react";
+import {
+  Play,
+  RotateCcw,
+  Eye,
+  CheckCircle2,
+  XCircle,
+  Terminal,
+  ListTree,
+  Loader2,
+  Code2,
+} from "lucide-react";
+import type { CodingProblem } from "@/types/visualmind";
+
+interface CodingLabProps {
+  problems: CodingProblem[];
+}
+
+interface EvalResult {
+  syntaxError: string | null;
+  allPassed: boolean;
+  results: Array<{
+    input: string;
+    expectedOutput: string;
+    actualOutput: string;
+    passed: boolean;
+    feedback: string;
+  }>;
+  stepByStepTrace: Array<{
+    step: number;
+    codeLine: string;
+    variables: string;
+    explanation: string;
+  }>;
+}
+
+export function CodingLab({ problems }: CodingLabProps) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const problem = problems[activeIdx];
+  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>(
+    () => {
+      const init: Record<string, string> = {};
+      problems.forEach((p) => {
+        init[p.id] = p.starterCode;
+      });
+      return init;
+    }
+  );
+  const [evalResult, setEvalResult] = useState<EvalResult | null>(null);
+  const [outputTab, setOutputTab] = useState<"tests" | "trace" | "solution">(
+    "tests"
+  );
+  const [isRunning, setIsRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!problems || problems.length === 0 || !problem) {
+    return (
+      <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
+        <Code2 className="mx-auto mb-3 h-8 w-8 text-stone-400" />
+        <h3 className="text-sm font-semibold text-stone-900">
+          No Coding Problems Generated for This Material
+        </h3>
+        <p className="mt-1 text-xs text-stone-500">
+          Coding Lab automatically activates when your uploaded notes cover
+          programming, algorithms, or data structures.
+        </p>
+      </div>
+    );
+  }
+
+  const currentCode = codeByProblem[problem.id] ?? problem.starterCode;
+  const lineCount = currentCode.split("\n").length;
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const updated =
+        currentCode.substring(0, start) + "  " + currentCode.substring(end);
+      setCodeByProblem((prev) => ({ ...prev, [problem.id]: updated }));
+      requestAnimationFrame(() => {
+        target.selectionStart = target.selectionEnd = start + 2;
+      });
+    }
+  };
+
+  const handleRunCode = async (targetTab: "tests" | "trace") => {
+    setIsRunning(true);
+    setError(null);
+    setOutputTab(targetTab);
+
+    try {
+      const res = await fetch("/api/code-eval", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          problemTitle: problem.title,
+          problemPrompt: problem.prompt,
+          language: problem.language,
+          userCode: currentCode,
+          testCases: problem.testCases,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setError(data.error ?? "Failed to run code.");
+        return;
+      }
+      setEvalResult(data.evaluation);
+    } catch {
+      setError("Network error while evaluating code.");
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Problem Selector */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          {problems.map((p, idx) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                setActiveIdx(idx);
+                setEvalResult(null);
+                setError(null);
+                setOutputTab("tests");
+              }}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                idx === activeIdx
+                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+              }`}
+            >
+              Problem {idx + 1}: {p.difficulty}
+            </button>
+          ))}
+        </div>
+        <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-stone-700 uppercase">
+          {problem.language}
+        </span>
+      </div>
+
+      {/* Problem Prompt */}
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+        <h2 className="text-base font-semibold text-stone-900">
+          {problem.title}
+        </h2>
+        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-stone-700">
+          {problem.prompt}
+        </p>
+
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {problem.testCases.map((tc, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs"
+            >
+              <div className="text-[10px] font-semibold text-stone-500 uppercase">
+                Sample Test Case {idx + 1}
+              </div>
+              <div className="mt-1 text-stone-800">
+                <strong>In:</strong> {tc.input}
+              </div>
+              <div className="text-emerald-800">
+                <strong>Expected:</strong> {tc.expectedOutput}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Interactive Code Editor */}
+      <div className="overflow-hidden rounded-2xl border border-stone-800 bg-stone-950 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 bg-stone-900 px-4 py-2.5">
+          <div className="flex items-center gap-2 text-xs font-medium text-stone-300">
+            <Terminal className="h-4 w-4 text-indigo-400" />
+            <span>Interactive IDE ({problem.language})</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setCodeByProblem((prev) => ({
+                  ...prev,
+                  [problem.id]: problem.starterCode,
+                }))
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-700 px-2.5 py-1 text-xs font-medium text-stone-300 hover:bg-stone-800"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOutputTab("solution")}
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-700 px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-stone-800"
+            >
+              <Eye className="h-3 w-3" />
+              <span>Solution</span>
+            </button>
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => void handleRunCode("trace")}
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-950 px-3 py-1 text-xs font-semibold text-indigo-200 hover:bg-indigo-900 disabled:opacity-50"
+            >
+              <ListTree className="h-3.5 w-3.5" />
+              <span>Step Trace</span>
+            </button>
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => void handleRunCode("tests")}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3.5 py-1 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {isRunning ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Running...</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5" />
+                  <span>Run &amp; Test</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex">
+          {/* Line Numbers */}
+          <div
+            aria-hidden="true"
+            className="select-none border-r border-stone-800 bg-stone-900/60 px-3 py-4 text-right font-mono text-xs leading-6 text-stone-500"
+          >
+            {Array.from({ length: lineCount }, (_, i) => (
+              <div key={i}>{i + 1}</div>
+            ))}
+          </div>
+          <textarea
+            aria-label="Code editor"
+            value={currentCode}
+            onChange={(e) =>
+              setCodeByProblem((prev) => ({
+                ...prev,
+                [problem.id]: e.target.value,
+              }))
+            }
+            onKeyDown={handleKeyDown}
+            spellCheck={false}
+            rows={Math.max(10, lineCount)}
+            className="w-full resize-y bg-transparent p-4 font-mono text-xs leading-6 text-stone-100 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Output / Test Results / Step-by-Step Trace / Solution */}
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-stone-100 pb-3">
+          <button
+            type="button"
+            onClick={() => setOutputTab("tests")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              outputTab === "tests"
+                ? "bg-indigo-600 text-white"
+                : "bg-stone-100 text-stone-700"
+            }`}
+          >
+            Test Cases &amp; Output
+          </button>
+          <button
+            type="button"
+            onClick={() => setOutputTab("trace")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              outputTab === "trace"
+                ? "bg-indigo-600 text-white"
+                : "bg-stone-100 text-stone-700"
+            }`}
+          >
+            Step-by-Step Trace
+          </button>
+          <button
+            type="button"
+            onClick={() => setOutputTab("solution")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              outputTab === "solution"
+                ? "bg-indigo-600 text-white"
+                : "bg-stone-100 text-stone-700"
+            }`}
+          >
+            Reference Solution
+          </button>
+        </div>
+
+        {error && (
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+            {error}
+          </div>
+        )}
+
+        {outputTab === "tests" && (
+          <div>
+            {!evalResult ? (
+              <p className="text-xs text-stone-500">
+                Click <strong>Run &amp; Test</strong> above to execute your code
+                against the test cases.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {evalResult.syntaxError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-mono text-xs text-red-900">
+                    <strong>Syntax / Compile Error:</strong>{" "}
+                    {evalResult.syntaxError}
+                  </div>
+                )}
+                {evalResult.results.map((r, idx) => (
+                  <div
+                    key={idx}
+                    className={`rounded-xl border p-3.5 text-xs ${
+                      r.passed
+                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                        : "border-red-200 bg-red-50/70 text-red-950"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-semibold">
+                      {r.passed ? (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <XCircle className="h-4 w-4 text-red-600" />
+                      )}
+                      <span>
+                        Test Case {idx + 1}: {r.passed ? "PASSED" : "FAILED"}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 space-y-0.5 font-mono text-[11px]">
+                      <div>Input: {r.input}</div>
+                      <div>Expected: {r.expectedOutput}</div>
+                      <div>Actual: {r.actualOutput}</div>
+                    </div>
+                    <p className="mt-1.5 text-xs opacity-90">{r.feedback}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {outputTab === "trace" && (
+          <div>
+            {!evalResult || evalResult.stepByStepTrace.length === 0 ? (
+              <p className="text-xs text-stone-500">
+                Click <strong>Step Trace</strong> above to inspect your code
+                line-by-line with variable states.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {evalResult.stepByStepTrace.map((st) => (
+                  <div
+                    key={st.step}
+                    className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800">
+                        Step {st.step}
+                      </span>
+                      <code className="font-mono text-stone-900">
+                        {st.codeLine}
+                      </code>
+                    </div>
+                    <div className="mt-1.5 font-mono text-[11px] text-emerald-800">
+                      State: {st.variables}
+                    </div>
+                    <p className="mt-1 text-stone-600">{st.explanation}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {outputTab === "solution" && (
+          <div className="space-y-4">
+            <pre className="overflow-x-auto rounded-xl bg-stone-900 p-4 font-mono text-xs leading-relaxed text-emerald-300">
+              {problem.solutionCode}
+            </pre>
+            {problem.stepByStepTrace.length > 0 && (
+              <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-4">
+                <div className="text-xs font-semibold text-stone-800">
+                  Solution Step-by-Step Trace
+                </div>
+                {problem.stepByStepTrace.map((line, i) => (
+                  <div key={i} className="font-mono text-xs text-stone-700">
+                    • {line}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
