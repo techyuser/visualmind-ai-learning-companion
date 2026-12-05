@@ -18,31 +18,31 @@ function getKindBadge(kind?: ChatMessage["kind"]) {
   switch (kind) {
     case "hint":
       return (
-        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
           Hint
         </span>
       );
     case "clarification":
       return (
-        <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
+        <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300">
           Clarification
         </span>
       );
     case "redirect":
       return (
-        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
           Redirect
         </span>
       );
     case "solution":
       return (
-        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
           Worked Solution
         </span>
       );
     case "feedback":
       return (
-        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+        <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
           Completed
         </span>
       );
@@ -85,32 +85,32 @@ export function TutorChat({
   return (
     <section
       aria-label="AI Tutor Conversation"
-      className="flex flex-col rounded-2xl border border-stone-200 bg-white shadow-xs"
+      className="flex flex-col rounded-2xl border border-stone-200 bg-white shadow-xs dark:border-stone-800 dark:bg-stone-900"
     >
       {/* Progress Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-3.5 dark:border-stone-800">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-stone-900">
+            <h2 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
               Socratic Tutor
             </h2>
           </div>
         </div>
 
         <div
-          className="flex items-center gap-3 text-xs font-medium text-stone-600"
+          className="flex items-center gap-3 text-xs font-medium text-stone-600 dark:text-stone-300"
           aria-label="Run progress"
         >
-          <span className="rounded-lg bg-stone-100 px-2.5 py-1">
+          <span className="rounded-lg bg-stone-100 px-2.5 py-1 dark:bg-stone-800">
             Turn {run.turnCount}/3
           </span>
-          <span className="rounded-lg bg-stone-100 px-2.5 py-1">
+          <span className="rounded-lg bg-stone-100 px-2.5 py-1 dark:bg-stone-800">
             Hints {run.hintCount}/{maxHints}
           </span>
-          <span className="rounded-lg bg-stone-100 px-2.5 py-1">
+          <span className="rounded-lg bg-stone-100 px-2.5 py-1 dark:bg-stone-800">
             Clarification: {run.clarificationUsed ? "Used" : "Available"}
           </span>
         </div>
@@ -122,17 +122,17 @@ export function TutorChat({
           openingQuestion ? (
             <div className="flex gap-3">
               <div
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
                 aria-hidden="true"
               >
                 <Sparkles className="h-3.5 w-3.5" />
               </div>
-              <div className="max-w-[85%] rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-relaxed text-stone-800">
+              <div className="max-w-[85%] rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm leading-relaxed text-stone-800 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200">
                 <div className="mb-1.5 flex items-center gap-2">
-                  <span className="text-xs font-semibold text-stone-700">
+                  <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                     Tutor
                   </span>
-                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                     Opening Question
                   </span>
                 </div>
@@ -140,12 +140,12 @@ export function TutorChat({
               </div>
             </div>
           ) : (
-            <div className="my-auto rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-5 text-center">
-              <p className="text-sm leading-relaxed text-stone-600">
+            <div className="my-auto rounded-xl border border-dashed border-stone-200 bg-stone-50/70 p-5 text-center dark:border-stone-700 dark:bg-stone-800/40">
+              <p className="text-sm leading-relaxed text-stone-600 dark:text-stone-300">
                 {run.customProblem ? (
                   <>
                     Share your reasoning on{" "}
-                    <span className="font-semibold text-stone-900">
+                    <span className="font-semibold text-stone-900 dark:text-stone-100">
                       {run.customProblem.title}
                     </span>
                     . I&apos;ll assess your understanding and guide you with one
@@ -154,7 +154,7 @@ export function TutorChat({
                 ) : (
                   <>
                     Start by explaining how you would locate{" "}
-                    <span className="font-mono font-semibold text-stone-900">
+                    <span className="font-mono font-semibold text-stone-900 dark:text-stone-100">
                       31
                     </span>
                     . Show your boundaries and each midpoint you inspect.
@@ -177,8 +177,8 @@ export function TutorChat({
                 <div
                   className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                     isLearner
-                      ? "bg-stone-800 text-white"
-                      : "bg-indigo-100 text-indigo-700"
+                      ? "bg-stone-800 text-white dark:bg-indigo-600"
+                      : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
                   }`}
                   aria-hidden="true"
                 >
@@ -192,18 +192,18 @@ export function TutorChat({
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     isLearner
-                      ? "bg-stone-900 text-white"
-                      : "border border-stone-200 bg-stone-50 text-stone-800"
+                      ? "bg-stone-900 text-white dark:bg-indigo-600"
+                      : "border border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-800/80 dark:text-stone-200"
                   }`}
                 >
                   {!isLearner && (
                     <div className="mb-1.5 flex items-center gap-2">
-                      <span className="text-xs font-semibold text-stone-700">
+                      <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">
                         Tutor
                       </span>
                       {getKindBadge(msg.kind)}
                       {msg.isFallback && (
-                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-900">
+                        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-950/70 dark:text-amber-300">
                           Backup Guidance
                         </span>
                       )}
@@ -225,8 +225,8 @@ export function TutorChat({
         )}
 
         {isLoading && (
-          <div className="flex items-center gap-2 text-xs text-stone-500">
-            <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+          <div className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">
+            <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" />
             <span>Evaluating your reasoning...</span>
           </div>
         )}
@@ -234,7 +234,7 @@ export function TutorChat({
         {error && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
           >
             <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{error}</span>
@@ -245,7 +245,7 @@ export function TutorChat({
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className="border-t border-stone-100 bg-stone-50/50 p-4 rounded-b-2xl"
+        className="border-t border-stone-100 bg-stone-50/50 p-4 rounded-b-2xl dark:border-stone-800 dark:bg-stone-950/50"
       >
         <label htmlFor="learner-explanation" className="sr-only">
           Your Binary Search explanation
@@ -264,7 +264,7 @@ export function TutorChat({
                 ? `Explain ${run.customProblem.title} step-by-step...`
                 : "Explain your Binary Search steps (initial low/high, each mid & array[mid], updates, final index, count)..."
           }
-          className="w-full resize-none rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500"
+          className="w-full resize-none rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500 dark:disabled:bg-stone-800 dark:disabled:text-stone-500"
         />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -272,7 +272,7 @@ export function TutorChat({
             type="button"
             onClick={onShowSolution}
             disabled={isLoading || isCompleted}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Show Solution</span>

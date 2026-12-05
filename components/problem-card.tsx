@@ -38,18 +38,18 @@ export function ProblemCard({
       className="flex flex-col gap-5"
     >
       {/* Learning Objective */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-indigo-700 uppercase">
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
+        <div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-indigo-700 uppercase dark:text-indigo-400">
           <BookOpen className="h-4 w-4" aria-hidden="true" />
           <span>Learning Objective</span>
         </div>
-        <p className="text-sm leading-relaxed text-stone-700">{objective}</p>
+        <p className="text-sm leading-relaxed text-stone-700 dark:text-stone-300">{objective}</p>
 
         <button
           type="button"
           onClick={() => setShowNotes((prev) => !prev)}
           aria-expanded={showNotes}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
         >
           <span>{showNotes ? "Hide concept notes" : "Show concept notes"}</span>
           {showNotes ? (
@@ -60,10 +60,10 @@ export function ProblemCard({
         </button>
 
         {showNotes && (
-          <ul className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-xs leading-relaxed text-stone-600">
+          <ul className="mt-3 space-y-1.5 border-t border-stone-100 pt-3 text-xs leading-relaxed text-stone-600 dark:border-stone-800 dark:text-stone-300">
             {notes.map((note, idx) => (
               <li key={idx} className="flex gap-2">
-                <span className="text-indigo-500" aria-hidden="true">
+                <span className="text-indigo-500 dark:text-indigo-400" aria-hidden="true">
                   •
                 </span>
                 <span>{note}</span>
@@ -74,23 +74,23 @@ export function ProblemCard({
       </div>
 
       {/* Practice Problem */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-stone-900">{title}</h2>
+            <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">{title}</h2>
             {!customProblem && (
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 Sorted array (0-indexed, distinct elements)
               </p>
             )}
           </div>
           {target !== undefined && (
-            <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2">
-              <Target className="h-4 w-4 text-indigo-700" aria-hidden="true" />
-              <span className="text-xs font-medium text-indigo-900">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 dark:border-indigo-500/30 dark:bg-indigo-950/50">
+              <Target className="h-4 w-4 text-indigo-700 dark:text-indigo-400" aria-hidden="true" />
+              <span className="text-xs font-medium text-indigo-900 dark:text-indigo-200">
                 Target:
               </span>
-              <span className="font-mono text-sm font-bold text-indigo-700">
+              <span className="font-mono text-sm font-bold text-indigo-700 dark:text-indigo-300">
                 {target}
               </span>
             </div>
@@ -116,13 +116,13 @@ export function ProblemCard({
                     <div
                       className={`flex h-12 min-w-[2.75rem] w-full items-center justify-center rounded-xl border font-mono text-sm font-semibold transition-colors ${
                         isTarget
-                          ? "border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-200"
-                          : "border-stone-200 bg-stone-50 text-stone-800"
+                          ? "border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30"
+                          : "border-stone-200 bg-stone-50 text-stone-800 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200"
                       }`}
                     >
                       {val}
                     </div>
-                    <span className="font-mono text-[11px] text-stone-400">
+                    <span className="font-mono text-[11px] text-stone-400 dark:text-stone-500">
                       [{idx}]
                     </span>
                   </div>
@@ -133,18 +133,18 @@ export function ProblemCard({
         )}
 
         {/* What you'll practise */}
-        <div className="mt-4 border-t border-stone-100 pt-4">
-          <h3 className="mb-2 text-xs font-semibold tracking-wide text-stone-500 uppercase">
+        <div className="mt-4 border-t border-stone-100 pt-4 dark:border-stone-800">
+          <h3 className="mb-2 text-xs font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
             What you&apos;ll practise
           </h3>
           <ul className="space-y-1.5">
             {requiredElements.map((item, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2 text-xs text-stone-700"
+                className="flex items-start gap-2 text-xs text-stone-700 dark:text-stone-300"
               >
                 <CheckCircle2
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500"
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500 dark:text-indigo-400"
                   aria-hidden="true"
                 />
                 <span>{item}</span>
@@ -155,14 +155,14 @@ export function ProblemCard({
 
         {/* Visual Trace (only when validated on default Binary Search) */}
         {traceValidated && !customProblem && (
-          <div className="mt-4 border-t border-stone-100 pt-4">
-            <h3 className="mb-2 text-xs font-semibold tracking-wide text-emerald-700 uppercase">
+          <div className="mt-4 border-t border-stone-100 pt-4 dark:border-stone-800">
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-emerald-700 uppercase dark:text-emerald-400">
               Validated Reference Trace
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-left font-mono text-xs">
                 <thead>
-                  <tr className="border-b border-stone-200 text-stone-500">
+                  <tr className="border-b border-stone-200 text-stone-500 dark:border-stone-700 dark:text-stone-400">
                     <th className="py-1.5 pr-2">Iter</th>
                     <th className="py-1.5 pr-2">Low</th>
                     <th className="py-1.5 pr-2">High</th>
@@ -171,13 +171,13 @@ export function ProblemCard({
                     <th className="py-1.5">Decision</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100 text-stone-700">
+                <tbody className="divide-y divide-stone-100 text-stone-700 dark:divide-stone-800 dark:text-stone-300">
                   {CONCEPT_CARD.referenceTrace.map((step) => (
                     <tr key={step.iteration}>
                       <td className="py-1.5 pr-2">{step.iteration}</td>
                       <td className="py-1.5 pr-2">{step.low}</td>
                       <td className="py-1.5 pr-2">{step.high}</td>
-                      <td className="py-1.5 pr-2 font-semibold text-indigo-700">
+                      <td className="py-1.5 pr-2 font-semibold text-indigo-700 dark:text-indigo-400">
                         {step.mid}
                       </td>
                       <td className="py-1.5 pr-2">{step.value}</td>

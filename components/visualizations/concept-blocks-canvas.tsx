@@ -15,30 +15,30 @@ interface ConceptBlocksCanvasProps {
 function getToneClasses(tone?: "neutral" | "indigo" | "amber" | "emerald") {
   switch (tone) {
     case "indigo":
-      return "border-indigo-200 bg-indigo-50/40";
+      return "border-indigo-200 bg-indigo-50/40 dark:border-indigo-500/30 dark:bg-indigo-950/30";
     case "amber":
-      return "border-amber-300 bg-amber-50/60";
+      return "border-amber-300 bg-amber-50/60 dark:border-amber-600/40 dark:bg-amber-950/30";
     case "emerald":
-      return "border-emerald-200 bg-emerald-50/40";
+      return "border-emerald-200 bg-emerald-50/40 dark:border-emerald-700/40 dark:bg-emerald-950/30";
     default:
-      return "border-stone-300 bg-white";
+      return "border-stone-300 bg-white dark:border-stone-700 dark:bg-stone-900";
   }
 }
 
 function getBlockStyle(state: VisualBlockItem["state"]) {
   if (state === "highlight") {
-    return "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200 -translate-y-0.5 shadow-sm";
+    return "border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200 -translate-y-0.5 shadow-sm dark:bg-emerald-950/60 dark:text-emerald-200 dark:ring-emerald-500/30";
   }
   if (state === "active") {
     return "border-indigo-600 bg-indigo-600 text-white -translate-y-0.5 shadow-md";
   }
   if (state === "immutable") {
-    return "border-amber-300 bg-amber-50 text-amber-950";
+    return "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-600/50 dark:bg-amber-950/50 dark:text-amber-200";
   }
   if (state === "dimmed") {
-    return "border-stone-200 bg-stone-100 text-stone-400 opacity-50";
+    return "border-stone-200 bg-stone-100 text-stone-400 opacity-50 dark:border-stone-800 dark:bg-stone-800/60 dark:text-stone-500";
   }
-  return "border-stone-300 bg-white text-stone-900";
+  return "border-stone-300 bg-white text-stone-900 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100";
 }
 
 export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
@@ -160,20 +160,20 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
   );
 
   return (
-    <div className="flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6">
-      <div className="border-b border-stone-100 pb-4">
-        <span className="text-[11px] font-semibold tracking-wider text-indigo-600 uppercase">
+    <div className="flex flex-col gap-5 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6 dark:border-stone-800 dark:bg-stone-900">
+      <div className="border-b border-stone-100 pb-4 dark:border-stone-800">
+        <span className="text-[11px] font-semibold tracking-wider text-indigo-600 uppercase dark:text-indigo-400">
           Interactive Visual Concept
         </span>
-        <h2 className="mt-0.5 text-lg font-semibold text-stone-900">
+        <h2 className="mt-0.5 text-lg font-semibold text-stone-900 dark:text-stone-100">
           {scene.title}
         </h2>
-        <p className="mt-0.5 text-xs text-stone-500">{scene.narration}</p>
+        <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">{scene.narration}</p>
       </div>
 
       {/* Concrete Example Code / Scenario */}
       {vs.exampleCode && (
-        <div className="rounded-xl border border-stone-200 bg-stone-900 p-3.5 text-stone-100">
+        <div className="rounded-xl border border-stone-200 bg-stone-900 p-3.5 text-stone-100 dark:border-stone-800">
           <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-stone-400 uppercase">
             <Code2 className="h-3.5 w-3.5 text-indigo-400" />
             <span>Concrete Example</span>
@@ -185,7 +185,7 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
       )}
 
       {/* Animated Stage (Nested Containers + Pointers OR Flat Blocks) */}
-      <div className="bg-dot-grid rounded-2xl border border-stone-200 bg-[#FAF9F6] p-4 sm:p-6">
+      <div className="bg-dot-grid rounded-2xl border border-stone-200 bg-[#FAF9F6] p-4 sm:p-6 dark:border-stone-800 dark:bg-stone-950">
         {containers.length > 0 ? (
           <div className="space-y-4">
             <div
@@ -200,12 +200,12 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
                     container.tone
                   )}`}
                 >
-                  <div className="border-b border-stone-200/70 pb-2">
-                    <div className="text-xs font-bold tracking-wide text-stone-900 uppercase">
+                  <div className="border-b border-stone-200/70 pb-2 dark:border-stone-700/70">
+                    <div className="text-xs font-bold tracking-wide text-stone-900 uppercase dark:text-stone-100">
                       {container.title}
                     </div>
                     {container.subtitle && (
-                      <div className="text-[11px] text-stone-500">
+                      <div className="text-[11px] text-stone-500 dark:text-stone-400">
                         {container.subtitle}
                       </div>
                     )}
@@ -222,11 +222,11 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
                           )}`}
                         >
                           <div className="mb-2">
-                            <div className="text-[11px] font-bold tracking-wide text-stone-900 uppercase">
+                            <div className="text-[11px] font-bold tracking-wide text-stone-900 uppercase dark:text-stone-100">
                               {sub.title}
                             </div>
                             {sub.subtitle && (
-                              <div className="text-[10px] text-stone-600">
+                              <div className="text-[10px] text-stone-600 dark:text-stone-400">
                                 {sub.subtitle}
                               </div>
                             )}
@@ -255,19 +255,19 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
 
             {/* Reference Pointers / Arrows */}
             {pointers.length > 0 && (
-              <div className="flex flex-wrap gap-2 rounded-xl border border-stone-200 bg-white/90 p-3">
-                <span className="mr-1 self-center text-[10px] font-semibold tracking-wide text-stone-500 uppercase">
+              <div className="flex flex-wrap gap-2 rounded-xl border border-stone-200 bg-white/90 p-3 dark:border-stone-800 dark:bg-stone-900/90">
+                <span className="mr-1 self-center text-[10px] font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
                   References:
                 </span>
                 {pointers.map((ptr, idx) => (
                   <div
                     key={idx}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] text-indigo-950"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] text-indigo-950 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-200"
                   >
                     <span className="font-bold">{ptr.from}</span>
-                    <ArrowRight className="h-3 w-3 text-indigo-600" />
+                    <ArrowRight className="h-3 w-3 text-indigo-600 dark:text-indigo-400" />
                     {ptr.label && (
-                      <span className="font-sans text-[10px] text-indigo-700">
+                      <span className="font-sans text-[10px] text-indigo-700 dark:text-indigo-300">
                         ({ptr.label})
                       </span>
                     )}
@@ -286,7 +286,7 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
         )}
 
         {inspectedItem && (
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2 text-xs text-amber-950">
+          <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2 text-xs text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/50 dark:text-amber-200">
             <span>
               <strong>Selected:</strong> {inspectedItem.label} ={" "}
               <code className="font-mono">{inspectedItem.value}</code> (state:{" "}
@@ -303,7 +303,7 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
         )}
 
         {vs.comparison && (
-          <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-900">
+          <div className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-950/50 dark:text-indigo-200">
             {vs.comparison}
           </div>
         )}
@@ -311,17 +311,17 @@ export function ConceptBlocksCanvas({ scene }: ConceptBlocksCanvasProps) {
 
       {/* Captions & Explanation */}
       {(showCaptions || showExplanation) && (
-        <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
+        <div className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-800 dark:bg-stone-950/60">
           {showCaptions && (
-            <div className="text-sm font-medium text-stone-900">
-              <span className="mr-2 rounded bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800">
+            <div className="text-sm font-medium text-stone-900 dark:text-stone-100">
+              <span className="mr-2 rounded bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300">
                 {current.action}
               </span>
               {current.caption}
             </div>
           )}
           {showExplanation && (
-            <p className="text-xs leading-relaxed text-stone-600">
+            <p className="text-xs leading-relaxed text-stone-600 dark:text-stone-300">
               {current.explanation}
             </p>
           )}

@@ -16,6 +16,7 @@ import { createInitialRunState } from "@/lib/run-state";
 import type { RunState } from "@/lib/tutor-schema";
 import type { Lesson } from "@/types/visualmind";
 import { WelcomeScreen } from "@/components/landing/welcome-screen";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const VisualSceneRenderer = dynamic(
   () =>
@@ -30,7 +31,7 @@ const VisualSceneRenderer = dynamic(
     })),
   {
     loading: () => (
-      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-6" />
+      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-6 dark:border-stone-800 dark:bg-stone-900" />
     ),
   }
 );
@@ -40,7 +41,7 @@ const UploadStep = dynamic(
   {
     loading: () => (
       <div className="mx-auto max-w-3xl p-8">
-        <div className="h-64 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+        <div className="h-64 animate-pulse rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900" />
       </div>
     ),
   }
@@ -54,7 +55,7 @@ const ConceptSelection = dynamic(
   {
     loading: () => (
       <div className="mx-auto max-w-4xl p-8">
-        <div className="h-56 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+        <div className="h-56 animate-pulse rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900" />
       </div>
     ),
   }
@@ -222,7 +223,7 @@ export function VisualMindWorkspace() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] text-stone-900">
+    <div className="min-h-screen bg-[#FAF9F6] text-stone-900 dark:bg-stone-950 dark:text-stone-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-xs font-semibold focus:text-white focus:shadow-md"
@@ -230,7 +231,7 @@ export function VisualMindWorkspace() {
         Skip to main content
       </a>
       {/* Editorial Header */}
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur-xs">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white/90 backdrop-blur-xs dark:border-stone-800 dark:bg-stone-950/90">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             type="button"
@@ -241,10 +242,10 @@ export function VisualMindWorkspace() {
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="text-sm font-bold tracking-tight text-stone-900">
+              <div className="text-sm font-bold tracking-tight text-stone-900 dark:text-stone-100">
                 VISUALMIND AI
               </div>
-              <div className="text-[11px] text-stone-500">
+              <div className="text-[11px] text-stone-500 dark:text-stone-400">
                 Don&apos;t just read it. Watch it happen.
               </div>
             </div>
@@ -255,7 +256,7 @@ export function VisualMindWorkspace() {
               <button
                 type="button"
                 onClick={() => setStage("concepts")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>Back to Concepts</span>
@@ -265,17 +266,18 @@ export function VisualMindWorkspace() {
               <button
                 type="button"
                 onClick={() => setStage("upload")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
               >
                 <Upload className="h-3.5 w-3.5" />
                 <span>Upload Notes</span>
               </button>
             )}
-            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700">
+            <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300">
               {stage === "welcome" || stage === "upload" || !lesson
                 ? "Universal Visual Studio"
                 : lesson.title}
             </span>
+            <ThemeToggle />
           </div>
         </div>
       </header>
@@ -326,7 +328,7 @@ export function VisualMindWorkspace() {
             <div
               role="tablist"
               aria-label="Workspace sections"
-              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-1 shadow-xs"
+              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-stone-200 bg-white p-1 shadow-xs dark:border-stone-800 dark:bg-stone-900"
             >
               <button
                 type="button"
@@ -336,7 +338,7 @@ export function VisualMindWorkspace() {
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   workspaceTab === "visual"
                     ? "bg-indigo-600 text-white"
-                    : "text-stone-600 hover:text-stone-900"
+                    : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
                 }`}
               >
                 <PlayCircle className="h-3.5 w-3.5" />
@@ -350,7 +352,7 @@ export function VisualMindWorkspace() {
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   workspaceTab === "overview"
                     ? "bg-indigo-600 text-white"
-                    : "text-stone-600 hover:text-stone-900"
+                    : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
                 }`}
               >
                 <BookOpen className="h-3.5 w-3.5" />
@@ -364,7 +366,7 @@ export function VisualMindWorkspace() {
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   workspaceTab === "practice"
                     ? "bg-indigo-600 text-white"
-                    : "text-stone-600 hover:text-stone-900"
+                    : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
                 }`}
               >
                 <MessageSquare className="h-3.5 w-3.5" />
@@ -378,7 +380,7 @@ export function VisualMindWorkspace() {
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   workspaceTab === "coding"
                     ? "bg-indigo-600 text-white"
-                    : "text-stone-600 hover:text-stone-900"
+                    : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
                 }`}
               >
                 <Code2 className="h-3.5 w-3.5" />
@@ -392,7 +394,7 @@ export function VisualMindWorkspace() {
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   workspaceTab === "summary"
                     ? "bg-indigo-600 text-white"
-                    : "text-stone-600 hover:text-stone-900"
+                    : "text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
                 }`}
               >
                 <Award className="h-3.5 w-3.5" />
@@ -417,36 +419,36 @@ export function VisualMindWorkspace() {
                     {lesson.concepts.map((concept) => (
                       <article
                         key={concept.id}
-                        className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+                        className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900"
                       >
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                          <h2 className="text-base font-semibold text-stone-900">
+                          <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
                             {concept.title}
                           </h2>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {concept.sourceLocation && (
-                              <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-medium text-stone-600">
+                              <span className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-medium text-stone-600 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300">
                                 {concept.sourceLocation}
                               </span>
                             )}
-                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
                               {concept.estimatedTime}
                             </span>
                           </div>
                         </div>
-                        <p className="text-sm text-stone-600">
+                        <p className="text-sm text-stone-600 dark:text-stone-300">
                           {concept.description}
                         </p>
                         {concept.deepExplanation && (
-                          <div className="mt-3 rounded-xl border border-stone-100 bg-stone-50 p-4 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">
+                          <div className="mt-3 rounded-xl border border-stone-100 bg-stone-50 p-4 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-200">
                             {concept.deepExplanation}
                           </div>
                         )}
                         {concept.sourceEvidence.length > 0 && (
-                          <ul className="mt-3 space-y-1 border-t border-stone-100 pt-3 text-xs text-stone-600">
+                          <ul className="mt-3 space-y-1 border-t border-stone-100 pt-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400">
                             {concept.sourceEvidence.map((ev, i) => (
                               <li key={i} className="flex gap-2">
-                                <span className="text-indigo-500">•</span>
+                                <span className="text-indigo-500 dark:text-indigo-400">•</span>
                                 <span>{ev}</span>
                               </li>
                             ))}
@@ -502,12 +504,12 @@ export function VisualMindWorkspace() {
                   {run.status === "completed" ? (
                     <RunSummary run={run} onStartNewRun={handleStartNewRun} />
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
+                    <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center dark:border-stone-700 dark:bg-stone-900">
                       <Award className="mx-auto mb-3 h-8 w-8 text-indigo-400" />
-                      <h3 className="text-sm font-semibold text-stone-900">
+                      <h3 className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                         Complete a Practice Run to Unlock Your Summary
                       </h3>
-                      <p className="mt-1 text-xs text-stone-500">
+                      <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
                         Explain your Binary Search trace to the AI Tutor on the
                         right (or click Show Solution) to receive your
                         understanding label and next step.
@@ -524,7 +526,7 @@ export function VisualMindWorkspace() {
               className="flex flex-col gap-5 lg:col-span-5 xl:col-span-4"
             >
               {visualPromptReason && workspaceTab !== "visual" && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-950">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-950 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-100">
                   <span>{visualPromptReason}</span>
                   <button
                     type="button"

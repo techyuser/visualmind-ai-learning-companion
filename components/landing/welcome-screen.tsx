@@ -50,16 +50,16 @@ export function WelcomeScreen({
   return (
     <div className="bg-dot-grid min-h-[calc(100vh-61px)]">
       <div className="mx-auto flex max-w-5xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-24">
-        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white px-4 py-1.5 text-xs font-medium text-indigo-700 shadow-xs">
+        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/80 bg-white px-4 py-1.5 text-xs font-medium text-indigo-700 shadow-xs dark:border-indigo-500/30 dark:bg-stone-900 dark:text-indigo-300">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           <span>VISUALMIND AI — Don&apos;t just read it. Watch it happen.</span>
         </div>
 
-        <h1 className="mt-7 max-w-3xl text-4xl font-semibold tracking-tight text-stone-900 sm:text-6xl sm:leading-[1.08]">
+        <h1 className="mt-7 max-w-3xl text-4xl font-semibold tracking-tight text-stone-900 sm:text-6xl sm:leading-[1.08] dark:text-stone-50">
           Your notes. Reimagined as experiences.
         </h1>
 
-        <p className="mt-5 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg">
+        <p className="mt-5 max-w-2xl text-base leading-relaxed text-stone-600 sm:text-lg dark:text-stone-300">
           Upload what you&apos;re learning. Watch AI turn it into interactive
           visual lessons, checkpoints, and Socratic practice.
         </p>
@@ -77,9 +77,9 @@ export function WelcomeScreen({
           <button
             type="button"
             onClick={onExploreDemo}
-            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-3 text-sm font-semibold text-stone-800 shadow-xs transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-6 py-3 text-sm font-semibold text-stone-800 shadow-xs transition-all hover:-translate-y-0.5 hover:border-stone-300 hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800 dark:focus-visible:outline-stone-100"
           >
-            <Play className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <Play className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
             <span>Explore a Demo</span>
           </button>
         </div>
@@ -87,15 +87,15 @@ export function WelcomeScreen({
         {/* Universal Animated Experience Preview */}
         <div
           aria-label="How VISUALMIND AI works"
-          className="mt-14 w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200/90 bg-white text-left shadow-md ring-1 ring-stone-950/5"
+          className="mt-14 w-full max-w-2xl overflow-hidden rounded-2xl border border-stone-200/90 bg-white text-left shadow-md ring-1 ring-stone-950/5 dark:border-stone-800 dark:bg-stone-900 dark:ring-white/5"
         >
-          <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5">
+          <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5 dark:border-stone-800 dark:bg-stone-950/60">
             <div className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
-              <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-stone-300 dark:bg-stone-700" />
             </div>
-            <span className="text-[11px] font-medium text-stone-500">
+            <span className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
               Interactive Studio Pipeline
             </span>
             <span className="w-10" />
@@ -103,13 +103,13 @@ export function WelcomeScreen({
 
           <div className="p-6">
             <div className="mb-4 flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-700">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-700 dark:text-indigo-300">
                 {stepIdx === 0 && <Upload className="h-3.5 w-3.5" />}
                 {stepIdx === 1 && <Layers className="h-3.5 w-3.5" />}
                 {stepIdx === 2 && <CheckCircle2 className="h-3.5 w-3.5" />}
                 <span>{current.stage}</span>
               </span>
-              <span className="text-stone-500">{current.detail}</span>
+              <span className="text-stone-500 dark:text-stone-400">{current.detail}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-3">
@@ -121,7 +121,7 @@ export function WelcomeScreen({
                     className={`rounded-xl border px-3 py-4 text-center text-xs font-semibold transition-all duration-500 motion-reduce:transition-none ${
                       isActive
                         ? "border-indigo-600 bg-indigo-600 text-white -translate-y-1 shadow-md"
-                        : "border-stone-200 bg-stone-50/70 text-stone-700"
+                        : "border-stone-200 bg-stone-50/70 text-stone-700 dark:border-stone-700 dark:bg-stone-800/70 dark:text-stone-300"
                     }`}
                   >
                     {label}

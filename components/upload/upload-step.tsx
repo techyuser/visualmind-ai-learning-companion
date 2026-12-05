@@ -140,13 +140,13 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <span className="text-xs font-semibold tracking-wide text-indigo-600 uppercase">
+          <span className="text-xs font-semibold tracking-wide text-indigo-600 uppercase dark:text-indigo-400">
             Step 1 of 2 — Upload Material
           </span>
-          <h2 className="mt-1 text-2xl font-semibold text-stone-900">
+          <h2 className="mt-1 text-2xl font-semibold text-stone-900 dark:text-stone-100">
             Upload your study material
           </h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Supported: {SUPPORTED_EXTENSIONS.join(", ")} (max 5 MB). Files are
             parsed safely and never executed.
           </p>
@@ -155,15 +155,15 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"
+          className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
         >
           Back
         </button>
       </div>
 
       {/* AI Visual Pipeline Notice */}
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs text-indigo-950">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
+      <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs text-indigo-950 dark:border-indigo-500/30 dark:bg-indigo-950/40 dark:text-indigo-200">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
         <div>
           <strong>AI Visual Pipeline:</strong> Your uploaded notes are safely
           extracted and analyzed to generate an interactive visual lesson and a
@@ -173,7 +173,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
 
       <form
         onSubmit={handleProcess}
-        className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-xs"
+        className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 shadow-xs dark:border-stone-800 dark:bg-stone-900"
       >
         {/* Drag & Drop Zone */}
         <div
@@ -185,21 +185,21 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
           onDrop={handleDrop}
           className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${
             isDragging
-              ? "border-indigo-500 bg-indigo-50/60"
-              : "border-stone-300 bg-stone-50/60 hover:border-indigo-400"
+              ? "border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/40"
+              : "border-stone-300 bg-stone-50/60 hover:border-indigo-400 dark:border-stone-700 dark:bg-stone-950/50 dark:hover:border-indigo-500"
           }`}
         >
-          <Upload className="mb-3 h-8 w-8 text-indigo-600" aria-hidden="true" />
-          <p className="text-sm font-medium text-stone-800">
+          <Upload className="mb-3 h-8 w-8 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
             Drag and drop your study file here, or{" "}
             <label
               htmlFor="study-file-input"
-              className="cursor-pointer font-semibold text-indigo-600 underline hover:text-indigo-700"
+              className="cursor-pointer font-semibold text-indigo-600 underline hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
             >
               browse files
             </label>
           </p>
-          <p className="mt-1 text-xs text-stone-500">
+          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
             PDF, DOCX, PPTX, TXT, MD, PNG, JPG, WebP
           </p>
           <input
@@ -213,14 +213,14 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
 
         {/* File Preview */}
         {file && (
-          <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-4 py-3">
+          <div className="flex items-center justify-between rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 dark:border-stone-700 dark:bg-stone-800/70">
             <div className="flex items-center gap-3">
-              <FileText className="h-5 w-5 text-indigo-600" />
+              <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
               <div>
-                <p className="text-xs font-semibold text-stone-900">
+                <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
                   {file.name}
                 </p>
-                <p className="text-[11px] text-stone-500">
+                <p className="text-[11px] text-stone-500 dark:text-stone-400">
                   {(file.size / 1024).toFixed(1)} KB
                 </p>
               </div>
@@ -229,7 +229,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
               type="button"
               onClick={() => handleFilePick(null)}
               aria-label="Remove file"
-              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-200 hover:text-stone-800"
+              className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-200 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-stone-700 dark:hover:text-stone-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -240,7 +240,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
         <div>
           <label
             htmlFor="paste-study-notes"
-            className="mb-1.5 block text-xs font-medium text-stone-700"
+            className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-stone-300"
           >
             Or paste your study notes directly
           </label>
@@ -251,18 +251,18 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
             onChange={(e) => setPastedText(e.target.value)}
             disabled={Boolean(file) || isProcessing}
             placeholder="Paste any study notes here (e.g. Java String Immutability, Binary Search, Sorting, Biology, Physics)..."
-            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:outline-none disabled:bg-stone-100"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:outline-none disabled:bg-stone-100 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-500 dark:disabled:bg-stone-800"
           />
         </div>
 
         {/* Progress & Stages */}
         {isProcessing && (
-          <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4">
-            <div className="flex items-center justify-between text-xs font-medium text-indigo-900">
+          <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-indigo-500/30 dark:bg-indigo-950/30">
+            <div className="flex items-center justify-between text-xs font-medium text-indigo-900 dark:text-indigo-200">
               <span>{PROCESSING_STAGES[Math.max(0, stageIdx)]}</span>
               <span>{uploadProgress}%</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
               <div
                 className="h-full bg-indigo-600 transition-all duration-300"
                 style={{ width: `${uploadProgress}%` }}
@@ -273,12 +273,12 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
 
         {/* Extracted Text Preview */}
         {extractedText && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 dark:border-emerald-800/60 dark:bg-emerald-950/30">
+            <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
               <CheckCircle2 className="h-4 w-4" />
               <span>Extracted Text Preview</span>
             </div>
-            <p className="max-h-24 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] text-stone-700">
+            <p className="max-h-24 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] text-stone-700 dark:text-stone-300">
               {extractedText}
             </p>
           </div>
@@ -287,7 +287,7 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
         {error && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800"
+            className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
           >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{error}</span>

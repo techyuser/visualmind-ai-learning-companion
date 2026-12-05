@@ -127,13 +127,13 @@ export function McqPractice({
   return (
     <section
       aria-label="Multiple Choice Practice"
-      className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs"
+      className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900"
     >
       {/* Header */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 dark:border-stone-800">
         <div className="flex items-center gap-2">
-          <ListChecks className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-          <h2 className="text-base font-semibold text-stone-900">
+          <ListChecks className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
             MCQ Practice ({mcqs.length} / {MAX_TOTAL_MCQS} Questions)
           </h2>
         </div>
@@ -144,7 +144,7 @@ export function McqPractice({
               type="button"
               onClick={() => void handleLoadUpTo20()}
               disabled={isLoadingMore}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
             >
               {isLoadingMore ? (
                 <>
@@ -159,28 +159,28 @@ export function McqPractice({
               )}
             </button>
           )}
-          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
             Score: {correctCount}/{answeredCount}
           </span>
         </div>
       </div>
 
       {loadError && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {loadError}
         </div>
       )}
 
       {/* Milestone Gate after 20 MCQs */}
       {status === "milestone_20" && (
-        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 text-center">
-          <Award className="mx-auto mb-3 h-10 w-10 text-indigo-600" />
-          <h3 className="text-lg font-semibold text-stone-900">
+        <div className="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 text-center dark:border-indigo-500/30 dark:bg-indigo-950/30">
+          <Award className="mx-auto mb-3 h-10 w-10 text-indigo-600 dark:text-indigo-400" />
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
             20 Questions Completed!
           </h3>
-          <p className="mt-1 text-sm text-stone-600">
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
             You scored{" "}
-            <strong className="text-indigo-700">
+            <strong className="text-indigo-700 dark:text-indigo-300">
               {correctCount} / {answeredCount}
             </strong>{" "}
             so far. Would you like to end practice here or continue to{" "}
@@ -191,7 +191,7 @@ export function McqPractice({
             <button
               type="button"
               onClick={() => setStatus("finished")}
-              className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-xs font-semibold text-stone-800 hover:bg-stone-50"
+              className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
             >
               End Practice &amp; View Summary
             </button>
@@ -219,16 +219,16 @@ export function McqPractice({
 
       {/* Finished Summary + Challenger Prompt */}
       {status === "finished" && (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-6 text-center">
-          <Award className="mx-auto mb-3 h-10 w-10 text-emerald-600" />
-          <h3 className="text-lg font-semibold text-stone-900">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-6 text-center dark:border-emerald-800/60 dark:bg-emerald-950/30">
+          <Award className="mx-auto mb-3 h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+          <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
             {isChallengerMode
               ? "Challenger Round Complete!"
               : "MCQ Practice Complete"}
           </h3>
-          <p className="mt-1 text-sm text-stone-700">
+          <p className="mt-1 text-sm text-stone-700 dark:text-stone-300">
             Final Score:{" "}
-            <strong className="text-emerald-800">
+            <strong className="text-emerald-800 dark:text-emerald-300">
               {correctCount} / {answeredCount}
             </strong>{" "}
             ({answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0}
@@ -236,8 +236,8 @@ export function McqPractice({
           </p>
 
           {!isChallengerMode && (
-            <div className="mt-4 rounded-xl border border-indigo-200 bg-white p-4">
-              <p className="text-xs font-medium text-stone-700">
+            <div className="mt-4 rounded-xl border border-indigo-200 bg-white p-4 dark:border-indigo-500/30 dark:bg-stone-900">
+              <p className="text-xs font-medium text-stone-700 dark:text-stone-300">
                 Want to test deeper mastery on <strong>{topicTitle}</strong>?
                 Try a <strong>Challenger Round</strong> with harder edge-case
                 questions!
@@ -266,7 +266,7 @@ export function McqPractice({
           <button
             type="button"
             onClick={handleRestart}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Restart MCQs</span>
@@ -279,7 +279,7 @@ export function McqPractice({
         <div className="space-y-4">
           {/* Progress Bar */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-stone-500">
+            <div className="flex items-center justify-between text-xs text-stone-500 dark:text-stone-400">
               <span>
                 Question {currentIdx + 1} of {mcqs.length}
               </span>
@@ -287,7 +287,7 @@ export function McqPractice({
                 <span>20-MCQ checkpoint ahead</span>
               )}
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
               <div
                 className="h-full bg-indigo-600 transition-all duration-300"
                 style={{
@@ -298,8 +298,8 @@ export function McqPractice({
           </div>
 
           {/* Question Card */}
-          <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-4">
-            <div className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-stone-900">
+          <div className="rounded-xl border border-stone-200 bg-stone-50/50 p-4 dark:border-stone-800 dark:bg-stone-950/60">
+            <div className="whitespace-pre-wrap text-sm font-medium leading-relaxed text-stone-900 dark:text-stone-100">
               {currentIdx + 1}. {current.question}
             </div>
 
@@ -311,16 +311,17 @@ export function McqPractice({
                 const isThisCorrect = optIdx === current.correctIndex;
 
                 let btnClass =
-                  "border-stone-200 bg-white text-stone-800 hover:border-indigo-300";
+                  "border-stone-200 bg-white text-stone-800 hover:border-indigo-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-indigo-500/60";
                 if (hasPicked) {
                   if (isThisCorrect) {
                     btnClass =
-                      "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+                      "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold dark:bg-emerald-950/60 dark:text-emerald-200";
                   } else if (isThisPicked) {
-                    btnClass = "border-red-300 bg-red-50 text-red-900";
+                    btnClass =
+                      "border-red-300 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-950/50 dark:text-red-200";
                   } else {
                     btnClass =
-                      "border-stone-200 bg-white text-stone-500 opacity-70";
+                      "border-stone-200 bg-white text-stone-500 opacity-70 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400";
                   }
                 }
 
@@ -338,10 +339,10 @@ export function McqPractice({
                   >
                     <span>{opt}</span>
                     {hasPicked && isThisCorrect && (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     )}
                     {hasPicked && isThisPicked && !isThisCorrect && (
-                      <XCircle className="h-4 w-4 shrink-0 text-red-500" />
+                      <XCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-red-400" />
                     )}
                   </button>
                 );
@@ -352,8 +353,8 @@ export function McqPractice({
               <p
                 className={`mt-3 text-xs leading-relaxed ${
                   answers[current.id] === current.correctIndex
-                    ? "text-emerald-800"
-                    : "text-stone-700"
+                    ? "text-emerald-800 dark:text-emerald-300"
+                    : "text-stone-700 dark:text-stone-300"
                 }`}
               >
                 <strong>
@@ -372,7 +373,7 @@ export function McqPractice({
               type="button"
               onClick={() => setCurrentIdx((p) => Math.max(0, p - 1))}
               disabled={currentIdx === 0}
-              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-40 dark:border-stone-700 dark:text-stone-200 dark:hover:bg-stone-800"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Previous</span>
@@ -383,7 +384,7 @@ export function McqPractice({
                 <button
                   type="button"
                   onClick={() => setStatus("finished")}
-                  className="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50"
+                  className="rounded-xl border border-stone-200 px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800"
                 >
                   End Practice
                 </button>

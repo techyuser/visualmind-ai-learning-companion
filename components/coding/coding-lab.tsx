@@ -128,7 +128,7 @@ export function CodingLab({ problems }: CodingLabProps) {
   return (
     <div className="space-y-5">
       {/* Problem Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs dark:border-stone-800 dark:bg-stone-900">
         <div className="flex flex-wrap items-center gap-2">
           {problems.map((p, idx) => (
             <button
@@ -143,24 +143,24 @@ export function CodingLab({ problems }: CodingLabProps) {
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 idx === activeIdx
                   ? "border-indigo-600 bg-indigo-600 text-white"
-                  : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100"
+                  : "border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
               }`}
             >
               Problem {idx + 1}: {p.difficulty}
             </button>
           ))}
         </div>
-        <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-stone-700 uppercase">
+        <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-stone-700 uppercase dark:bg-stone-800 dark:text-stone-300">
           {problem.language}
         </span>
       </div>
 
       {/* Problem Prompt */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <h2 className="text-base font-semibold text-stone-900">
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
+        <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
           {problem.title}
         </h2>
-        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-stone-700">
+        <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-stone-700 dark:text-stone-300">
           {problem.prompt}
         </p>
 
@@ -168,15 +168,15 @@ export function CodingLab({ problems }: CodingLabProps) {
           {problem.testCases.map((tc, idx) => (
             <div
               key={idx}
-              className="rounded-xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs"
+              className="rounded-xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs dark:border-stone-700 dark:bg-stone-800/70"
             >
-              <div className="text-[10px] font-semibold text-stone-500 uppercase">
+              <div className="text-[10px] font-semibold text-stone-500 uppercase dark:text-stone-400">
                 Sample Test Case {idx + 1}
               </div>
-              <div className="mt-1 text-stone-800">
+              <div className="mt-1 text-stone-800 dark:text-stone-200">
                 <strong>In:</strong> {tc.input}
               </div>
-              <div className="text-emerald-800">
+              <div className="text-emerald-800 dark:text-emerald-400">
                 <strong>Expected:</strong> {tc.expectedOutput}
               </div>
             </div>
@@ -271,15 +271,15 @@ export function CodingLab({ problems }: CodingLabProps) {
       </div>
 
       {/* Output / Test Results / Step-by-Step Trace / Solution */}
-      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-stone-100 pb-3">
+      <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs dark:border-stone-800 dark:bg-stone-900">
+        <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-stone-100 pb-3 dark:border-stone-800">
           <button
             type="button"
             onClick={() => setOutputTab("tests")}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               outputTab === "tests"
                 ? "bg-indigo-600 text-white"
-                : "bg-stone-100 text-stone-700"
+                : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
             Test Cases &amp; Output
@@ -290,7 +290,7 @@ export function CodingLab({ problems }: CodingLabProps) {
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               outputTab === "trace"
                 ? "bg-indigo-600 text-white"
-                : "bg-stone-100 text-stone-700"
+                : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
             Step-by-Step Trace
@@ -301,7 +301,7 @@ export function CodingLab({ problems }: CodingLabProps) {
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
               outputTab === "solution"
                 ? "bg-indigo-600 text-white"
-                : "bg-stone-100 text-stone-700"
+                : "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300"
             }`}
           >
             Reference Solution
@@ -309,7 +309,7 @@ export function CodingLab({ problems }: CodingLabProps) {
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
             {error}
           </div>
         )}
@@ -317,14 +317,14 @@ export function CodingLab({ problems }: CodingLabProps) {
         {outputTab === "tests" && (
           <div>
             {!evalResult ? (
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 Click <strong>Run &amp; Test</strong> above to execute your code
                 against the test cases.
               </p>
             ) : (
               <div className="space-y-3">
                 {evalResult.syntaxError && (
-                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-mono text-xs text-red-900">
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-3 font-mono text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
                     <strong>Syntax / Compile Error:</strong>{" "}
                     {evalResult.syntaxError}
                   </div>
@@ -334,15 +334,15 @@ export function CodingLab({ problems }: CodingLabProps) {
                     key={idx}
                     className={`rounded-xl border p-3.5 text-xs ${
                       r.passed
-                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
-                        : "border-red-200 bg-red-50/70 text-red-950"
+                        ? "border-emerald-200 bg-emerald-50/70 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                        : "border-red-200 bg-red-50/70 text-red-950 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
                     }`}
                   >
                     <div className="flex items-center gap-2 font-semibold">
                       {r.passed ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                       ) : (
-                        <XCircle className="h-4 w-4 text-red-600" />
+                        <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
                       )}
                       <span>
                         Test Case {idx + 1}: {r.passed ? "PASSED" : "FAILED"}
@@ -364,7 +364,7 @@ export function CodingLab({ problems }: CodingLabProps) {
         {outputTab === "trace" && (
           <div>
             {!evalResult || evalResult.stepByStepTrace.length === 0 ? (
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-500 dark:text-stone-400">
                 Click <strong>Step Trace</strong> above to inspect your code
                 line-by-line with variable states.
               </p>
@@ -373,20 +373,20 @@ export function CodingLab({ problems }: CodingLabProps) {
                 {evalResult.stepByStepTrace.map((st) => (
                   <div
                     key={st.step}
-                    className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs"
+                    className="rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs dark:border-stone-700 dark:bg-stone-800/70"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800">
+                      <span className="rounded bg-indigo-100 px-2 py-0.5 font-semibold text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300">
                         Step {st.step}
                       </span>
-                      <code className="font-mono text-stone-900">
+                      <code className="font-mono text-stone-900 dark:text-stone-100">
                         {st.codeLine}
                       </code>
                     </div>
-                    <div className="mt-1.5 font-mono text-[11px] text-emerald-800">
+                    <div className="mt-1.5 font-mono text-[11px] text-emerald-800 dark:text-emerald-400">
                       State: {st.variables}
                     </div>
-                    <p className="mt-1 text-stone-600">{st.explanation}</p>
+                    <p className="mt-1 text-stone-600 dark:text-stone-300">{st.explanation}</p>
                   </div>
                 ))}
               </div>
@@ -396,16 +396,16 @@ export function CodingLab({ problems }: CodingLabProps) {
 
         {outputTab === "solution" && (
           <div className="space-y-4">
-            <pre className="overflow-x-auto rounded-xl bg-stone-900 p-4 font-mono text-xs leading-relaxed text-emerald-300">
+            <pre className="overflow-x-auto rounded-xl bg-stone-900 p-4 font-mono text-xs leading-relaxed text-emerald-300 dark:border dark:border-stone-800">
               {problem.solutionCode}
             </pre>
             {problem.stepByStepTrace.length > 0 && (
-              <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-4">
-                <div className="text-xs font-semibold text-stone-800">
+              <div className="space-y-1.5 rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-stone-700 dark:bg-stone-800/70">
+                <div className="text-xs font-semibold text-stone-800 dark:text-stone-200">
                   Solution Step-by-Step Trace
                 </div>
                 {problem.stepByStepTrace.map((line, i) => (
-                  <div key={i} className="font-mono text-xs text-stone-700">
+                  <div key={i} className="font-mono text-xs text-stone-700 dark:text-stone-300">
                     • {line}
                   </div>
                 ))}
