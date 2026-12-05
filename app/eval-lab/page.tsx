@@ -18,6 +18,7 @@ import {
 export default function EvalLabPage() {
   const [results, setResults] = useState<SubjectEvalResult[]>([]);
   const [averageScore, setAverageScore] = useState<number | null>(null);
+  const [devToken, setDevToken] = useState("");
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,9 +28,15 @@ export default function EvalLabPage() {
     setError(null);
 
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (devToken.trim()) {
+        headers["x-eval-token"] = devToken.trim();
+      }
       const res = await fetch("/api/eval-lab", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(suiteId ? { suiteId } : {}),
       });
       const data = await res.json();
@@ -73,7 +80,18 @@ export default function EvalLabPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="eval-dev-token" className="sr-only">
+              Developer Token
+            </label>
+            <input
+              id="eval-dev-token"
+              type="password"
+              value={devToken}
+              onChange={(e) => setDevToken(e.target.value)}
+              placeholder="Developer token (prod)"
+              className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs text-stone-900 placeholder:text-stone-400 focus:border-indigo-500 focus:outline-none"
+            />
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50"

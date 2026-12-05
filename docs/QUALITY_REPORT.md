@@ -25,3 +25,13 @@
   - `tests/visualmind.test.ts` (6 tests): File upload validation, official Binary Search 4-step scene, and shared JSON parser.
   - `tests/socratic-engine.test.ts` (5 tests): 7-subject `KnowledgeGraph` generation, `SocraticResponse` normalization, `LearnerModel` updates, fallback, and session reset.
 - **Production Build:** `npm run build` succeeded cleanly.
+
+## 5. Problem Statement Traceability Matrix
+
+| Requirement | Implementation | Evidence | Test |
+|---|---|---|---|
+| Official Binary Search Concept Card & Trace | `lib/concept-card.ts`, `lib/lessons/binary-search-lesson.ts` | `[3,8,12,17,23,31,38,42,56]`, target `31`, mid `4,6,5` | `tests/visualmind.test.ts` |
+| Server-Enforced 3-Turn / 2-Hint / 1-Clarification Rules | `lib/run-state.ts`, `app/api/tutor/route.ts` | State machine counters, labels, Show Solution | `tests/run-state.test.ts` |
+| Universal Subject Socratic Engine & KnowledgeGraph | `lib/ai/socratic-engine.ts`, `lib/ai/knowledge-analyzer.ts` | 9 subject suites, 10 actions, 8 question types | `tests/socratic-engine.test.ts` |
+| Safe Document Ingestion (PDF/DOCX/PPTX/TXT/MD/Images) | `lib/document/extract.ts`, `app/api/upload/route.ts` | Magic-byte checks, ZIP limits, macro/traversal rejection | `tests/visualmind.test.ts`, `tests/security-and-integration.test.ts` |
+| Developer Evaluation Lab Auth Guard | `app/api/eval-lab/route.ts`, `app/eval-lab/page.tsx` | Server-side `EVAL_LAB_TOKEN` enforcement in prod | `tests/security-and-integration.test.ts` |

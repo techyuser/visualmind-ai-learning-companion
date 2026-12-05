@@ -218,6 +218,18 @@ function validateOfficeArchiveSafety(zip: JSZip): void {
     if (lower === "encryptioninfo" || lower === "encryptedpackage") {
       throw new Error("Encrypted Office documents are not supported.");
     }
+    if (
+      lower.includes("vbaproject") ||
+      lower.endsWith(".bin") ||
+      lower.endsWith(".exe") ||
+      lower.endsWith(".vbs") ||
+      lower.endsWith(".js") ||
+      lower.includes("activex")
+    ) {
+      throw new Error(
+        "Macro-enabled or embedded binary/script Office archives are not permitted."
+      );
+    }
   }
   if (!zip.file("[Content_Types].xml")) {
     throw new Error("Invalid Office package: missing [Content_Types].xml.");

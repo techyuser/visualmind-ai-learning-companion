@@ -12,8 +12,52 @@ const EvalLabRequestSchema = z.object({
   suiteId: z.string().optional(),
 });
 
+function isAuthorizedDeveloper(request: Request): {
+  allowed: boolean;
+  status: number;
+  error?: string;
+} {
+  const configuredToken = process.env.EVAL_LAB_TOKEN?.trim();
+  const isProd = process.env.NODE_ENV === "production";
+
+  if (isProd && !configuredToken) {
+    return {
+      allowed: false,
+      status: 403,
+      error: "Evaluation Lab is disabled in production without EVAL_LAB_TOKEN.",
+    };
+  }
+
+  if (configuredToken) {
+    const headerToken =
+      request.headers.get("x-eval-token")?.trim() ??
+      request.headers
+        .get("authorization")
+        ?.replace(/^Bearer\s+/i, "")
+        .trim();
+
+    if (!headerToken || headerToken !== configuredToken) {
+      return {
+        allowed: false,
+        status: 401,
+        error: "Unauthorized: valid developer token required.",
+      };
+    }
+  }
+
+  return { allowed: true, status: 200 };
+}
+
 export async function POST(request: Request) {
   try {
+    const auth = isAuthorizedDeveloper(request);
+    if (!auth.allowed) {
+      return NextResponse.json(
+        { ok: false, error: auth.error },
+        { status: auth.status }
+      );
+    }
+
     const body = await request.json().catch(() => ({}));
     const parsed = EvalLabRequestSchema.safeParse(body);
     if (!parsed.success) {
