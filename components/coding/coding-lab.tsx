@@ -36,18 +36,55 @@ interface EvalResult {
   }>;
 }
 
+type IdeLanguage = CodingProblem["language"];
+
+const LANGUAGE_OPTIONS: Array<{ value: IdeLanguage; label: string }> = [
+  { value: "python", label: "Python" },
+  { value: "java", label: "Java" },
+  { value: "cpp", label: "C++" },
+  { value: "c", label: "C" },
+  { value: "javascript", label: "JavaScript" },
+];
+
+function getStarterTemplate(
+  problem: CodingProblem | undefined,
+  lang: IdeLanguage
+): string {
+  if (!problem) return "";
+  if (lang === problem.language) return problem.starterCode;
+  switch (lang) {
+    case "java":
+      return `import java.util.*;\n\npublic class Solution {\n  public static void main(String[] args) {\n    // TODO: implement ${problem.title}\n  }\n}\n`;
+    case "cpp":
+      return `#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  // TODO: implement ${problem.title}\n  return 0;\n}\n`;
+    case "c":
+      return `#include <stdio.h>\n\nint main(void) {\n  // TODO: implement ${problem.title}\n  return 0;\n}\n`;
+    case "python":
+      return `def solve(nums):\n    # TODO: implement ${problem.title}\n    pass\n`;
+    case "javascript":
+    default:
+      return `function solve(nums) {\n  // TODO: implement ${problem.title}\n}\n`;
+  }
+}
+
 export function CodingLab({ problems }: CodingLabProps) {
   const [activeIdx, setActiveIdx] = useState(0);
   const problem = problems[activeIdx];
-  const [codeByProblem, setCodeByProblem] = useState<Record<string, string>>(
-    () => {
-      const init: Record<string, string> = {};
-      problems.forEach((p) => {
-        init[p.id] = p.starterCode;
-      });
-      return init;
-    }
-  );
+  const [languageByProblem, setLanguageByProblem] = useState<
+    Record<string, IdeLanguage>
+  >({});
+  const activeLanguage: IdeLanguage =
+    (problem ? languageByProblem[problem.id] : undefined) ??
+    problem?.language ??
+    "python";
+
+  const [codeByKey, setCodeByKey] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    problems.forEach((p) => {
+      init[`${p.id}:${p.language}`] = p.starterCode;
+    });
+    return init;
+  });
   const [evalResult, setEvalResult] = useState<EvalResult | null>(null);
   const [outputTab, setOutputTab] = useState<"tests" | "trace" | "solution">(
     "tests"
@@ -55,7 +92,10 @@ export function CodingLab({ problems }: CodingLabProps) {
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const currentCode = codeByProblem[problem?.id ?? ""] ?? problem?.starterCode ?? "";
+  const codeKey = problem ? `${problem.id}:${activeLanguage}` : "";
+  const currentCode =
+    (codeKey ? codeByKey[codeKey] : undefined) ??
+    getStarterTemplate(problem, activeLanguage);
   const lineNumbers = useMemo(() => {
     const count = currentCode.split("\n").length;
     return Array.from({ length: count }, (_, i) => i + 1);
@@ -86,7 +126,7 @@ export function CodingLab({ problems }: CodingLabProps) {
       const end = target.selectionEnd;
       const updated =
         currentCode.substring(0, start) + "  " + currentCode.substring(end);
-      setCodeByProblem((prev) => ({ ...prev, [problem.id]: updated }));
+      setCodeByKey((prev) => ({ ...prev, [codeKey]: updated }));
       requestAnimationFrame(() => {
         target.selectionStart = target.selectionEnd = start + 2;
       });
@@ -106,7 +146,7 @@ export function CodingLab({ problems }: CodingLabProps) {
         body: JSON.stringify({
           problemTitle: problem.title,
           problemPrompt: problem.prompt,
-          language: problem.language,
+          language: activeLanguage,
           userCode: currentCode,
           testCases: problem.testCases,
         }),
@@ -151,7 +191,8 @@ export function CodingLab({ problems }: CodingLabProps) {
           ))}
         </div>
         <span className="rounded-lg bg-stone-100 px-2.5 py-1 font-mono text-[11px] font-semibold text-stone-700 uppercase dark:bg-stone-800 dark:text-stone-300">
-          {problem.language}
+          {LANGUAGE_OPTIONS.find((l) => l.value === activeLanguage)?.label ??
+            activeLanguage}
         </span>
       </div>
 
@@ -189,15 +230,38 @@ export function CodingLab({ problems }: CodingLabProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 bg-stone-900 px-4 py-2.5">
           <div className="flex items-center gap-2 text-xs font-medium text-stone-300">
             <Terminal className="h-4 w-4 text-indigo-400" />
-            <span>Interactive IDE ({problem.language})</span>
+            <span>Interactive IDE</span>
+            <label htmlFor="coding-lab-language" className="sr-only">
+              Programming language
+            </label>
+            <select
+              id="coding-lab-language"
+              value={activeLanguage}
+              onChange={(e) => {
+                const nextLang = e.target.value as IdeLanguage;
+                setLanguageByProblem((prev) => ({
+                  ...prev,
+                  [problem.id]: nextLang,
+                }));
+                setEvalResult(null);
+                setError(null);
+              }}
+              className="rounded-lg border border-stone-700 bg-stone-800 px-2 py-1 text-xs font-semibold text-stone-100 focus:border-indigo-500 focus:outline-none"
+            >
+              {LANGUAGE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() =>
-                setCodeByProblem((prev) => ({
+                setCodeByKey((prev) => ({
                   ...prev,
-                  [problem.id]: problem.starterCode,
+                  [codeKey]: getStarterTemplate(problem, activeLanguage),
                 }))
               }
               className="inline-flex items-center gap-1 rounded-lg border border-stone-700 px-2.5 py-1 text-xs font-medium text-stone-300 hover:bg-stone-800"
@@ -257,9 +321,9 @@ export function CodingLab({ problems }: CodingLabProps) {
             aria-label="Code editor"
             value={currentCode}
             onChange={(e) =>
-              setCodeByProblem((prev) => ({
+              setCodeByKey((prev) => ({
                 ...prev,
-                [problem.id]: e.target.value,
+                [codeKey]: e.target.value,
               }))
             }
             onKeyDown={handleKeyDown}

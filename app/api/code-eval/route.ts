@@ -6,7 +6,7 @@ import { tryParseJson } from "@/lib/ai/json-utils";
 const CodeEvalRequestSchema = z.object({
   problemTitle: z.string().min(1).max(200),
   problemPrompt: z.string().min(1).max(2000),
-  language: z.enum(["java", "javascript", "python"]),
+  language: z.enum(["java", "javascript", "python", "c", "cpp"]),
   userCode: z.string().min(1).max(6000),
   testCases: z
     .array(

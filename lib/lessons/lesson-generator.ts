@@ -41,8 +41,12 @@ function normalizeDifficulty(val: unknown): "Easy" | "Medium" | "Challenger" {
   return "Medium";
 }
 
-function normalizeLanguage(val: unknown): "java" | "javascript" | "python" {
+function normalizeLanguage(
+  val: unknown
+): "java" | "javascript" | "python" | "c" | "cpp" {
   const s = String(val ?? "").trim().toLowerCase();
+  if (s.includes("c++") || s === "cpp") return "cpp";
+  if (s === "c" || s === "clang") return "c";
   if (s.includes("python") || s === "py") return "python";
   if (s.includes("java") && !s.includes("javascript")) return "java";
   if (s.includes("javascript") || s === "js" || s.includes("typescript") || s === "ts") {
@@ -808,13 +812,16 @@ function buildFallbackCodingProblems(
     return [];
   }
 
-  const language: "java" | "javascript" | "python" = /\bpython\b|\bdef\s+\w+/.test(
-    lower
-  )
-    ? "python"
-    : /\bjava\b|\bpublic\s+class\b|\bSystem\.out/.test(lower)
-      ? "java"
-      : "javascript";
+  const language: "java" | "javascript" | "python" | "c" | "cpp" =
+    /\bc\+\+\b|\b#include\s*<iostream>|\bstd::/.test(lower)
+      ? "cpp"
+      : /\b#include\s*<stdio\.h>|\bprintf\s*\(/.test(lower)
+        ? "c"
+        : /\bpython\b|\bdef\s+\w+/.test(lower)
+          ? "python"
+          : /\bjava\b|\bpublic\s+class\b|\bSystem\.out/.test(lower)
+            ? "java"
+            : "javascript";
 
   if (language === "python") {
     return [

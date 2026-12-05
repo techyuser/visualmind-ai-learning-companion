@@ -95,7 +95,7 @@ export interface CodingProblem {
   id: string;
   title: string;
   difficulty: "Easy" | "Medium" | "Challenger";
-  language: "java" | "javascript" | "python";
+  language: "java" | "javascript" | "python" | "c" | "cpp";
   prompt: string;
   starterCode: string;
   testCases: CodingTestCase[];
