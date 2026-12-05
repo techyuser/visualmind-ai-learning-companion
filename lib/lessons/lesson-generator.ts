@@ -183,6 +183,10 @@ RULES:
 4. Create a "practiceProblem" grounded in their notes with "title", "objective", "notes" (6 to 10 comprehensive, detailed study notes covering every major point in the uploaded document), "requiredElements" (3-4 items), and "referenceSolutionText".
 5. Create 4 "practiceMcqs" calibrated to university PSET rigor: include at least 2 concrete multi-step code-tracing / output-prediction / scenario-calculation questions (with the short snippet inside "question" and realistic misconception-based distractors), not just trivial definition recall.
 6. Whenever the uploaded notes involve programming, algorithms, or data structures, create 2 "codingProblems" (one Medium, one Challenger) in the language of the notes (e.g. "java", "javascript", or "python") with starterCode, 2-3 testCases, solutionCode, and stepByStepTrace. If non-programming, set "codingProblems": [].
+7. If the input is a competitive programming problem (e.g. from LeetCode, HackerRank, or Codeforces), make sure:
+   - The concepts explain the optimal algorithm/approach, intuition, edge cases, and Time/Space complexity.
+   - The visual scene steps trace a concrete example input from the problem step-by-step (showing array/pointer/data-structure state transitions).
+   - "openingQuestion" asks a Socratic approach question (e.g. why a brute-force fails or which data structure/pattern fits the constraints) without giving away the full code.
 
 Return ONLY valid JSON matching this exact structure (no markdown fences):
 {

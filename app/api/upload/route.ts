@@ -11,6 +11,10 @@ import {
   validateFileSignature,
   validateUploadedFile,
 } from "@/lib/document/extract";
+import {
+  fetchProblemFromUrl,
+  parseProblemUrl,
+} from "@/lib/problem-links/fetch-problem";
 
 export async function POST(request: Request) {
   try {
@@ -122,12 +126,34 @@ export async function POST(request: Request) {
     }
 
     if (typeof pastedText === "string" && pastedText.trim().length > 0) {
+      const trimmed = pastedText.trim();
+      if (parseProblemUrl(trimmed)) {
+        const fetched = await fetchProblemFromUrl(trimmed);
+        if (!fetched.ok || !fetched.extractedText) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error:
+                fetched.error ?? "Failed to fetch problem from the provided link.",
+            },
+            { status: 422 }
+          );
+        }
+        return NextResponse.json({
+          ok: true,
+          fileName: `${fetched.platform ?? "problem"}-link.txt`,
+          fileSize: fetched.extractedText.length,
+          extension: ".txt",
+          extractedText: fetched.extractedText.slice(0, 8000),
+        });
+      }
+
       return NextResponse.json({
         ok: true,
         fileName: "pasted-notes.txt",
-        fileSize: pastedText.length,
+        fileSize: trimmed.length,
         extension: ".txt",
-        extractedText: pastedText.trim().slice(0, 8000),
+        extractedText: trimmed.slice(0, 8000),
       });
     }
 

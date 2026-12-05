@@ -71,7 +71,16 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
   const handleProcess = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedUrl = problemUrl.trim();
-    if (!file && !trimmedUrl && !pastedText.trim()) {
+    const trimmedNotes = pastedText.trim();
+    const looksLikeProblemUrl =
+      !trimmedUrl &&
+      /^https:\/\/(www\.)?(leetcode\.com|hackerrank\.com|codeforces\.com)\//i.test(
+        trimmedNotes
+      ) &&
+      !trimmedNotes.includes("\n");
+    const effectiveUrl = trimmedUrl || (looksLikeProblemUrl ? trimmedNotes : "");
+
+    if (!file && !effectiveUrl && !trimmedNotes) {
       setError(
         "Please upload a supported file, paste a problem link, or paste your study notes."
       );
@@ -86,11 +95,11 @@ export function UploadStep({ onLessonReady, onBack }: UploadStepProps) {
     try {
       let resolvedText = "";
 
-      if (trimmedUrl && !file) {
+      if (effectiveUrl && !file) {
         const linkRes = await fetch("/api/problem-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: trimmedUrl }),
+          body: JSON.stringify({ url: effectiveUrl }),
         });
         const linkData = await linkRes.json();
         if (!linkRes.ok || !linkData.ok) {
