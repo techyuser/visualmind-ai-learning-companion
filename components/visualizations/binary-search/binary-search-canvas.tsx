@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Target } from "lucide-react";
 import type { VisualScene } from "@/types/visualmind";
 import {
@@ -68,12 +68,22 @@ export function BinarySearchCanvas({ scene }: BinarySearchCanvasProps) {
     return () => clearTimeout(timer);
   }, [isPlaying, stepIdx, steps.length, speed, isCheckpointPending]);
 
-  const handleReset = () => {
+  const eliminatedSet = useMemo(
+    () => new Set(state.eliminatedIndices),
+    [state.eliminatedIndices]
+  );
+
+  const timelineLabels = useMemo(
+    () => steps.map((_, idx) => (idx === 0 ? "Init" : `Iter ${idx}`)),
+    [steps]
+  );
+
+  const handleReset = useCallback(() => {
     setIsPlaying(false);
     setStepIdx(0);
     setSelectedPrediction(null);
     setUnlockedSteps({ 0: true });
-  };
+  }, []);
 
   const handleReplay = () => {
     setStepIdx(0);
@@ -183,7 +193,7 @@ export function BinarySearchCanvas({ scene }: BinarySearchCanvasProps) {
             {state.array.map((val, idx) => {
               const isFound = state.foundIndex === idx;
               const isMid = state.mid === idx;
-              const isEliminated = state.eliminatedIndices.includes(idx);
+              const isEliminated = eliminatedSet.has(idx);
               const isLow = state.low === idx;
               const isHigh = state.high === idx;
 
@@ -317,7 +327,7 @@ export function BinarySearchCanvas({ scene }: BinarySearchCanvasProps) {
         stepByStepMode={stepByStepMode}
         showCaptions={showCaptions}
         showExplanation={showExplanation}
-        timelineLabels={steps.map((_, idx) => (idx === 0 ? "Init" : `Iter ${idx}`))}
+        timelineLabels={timelineLabels}
         onReset={handleReset}
         onPrev={handlePrev}
         onTogglePlay={() => {

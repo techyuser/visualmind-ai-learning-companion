@@ -12,12 +12,28 @@ import {
   Code2,
   ArrowLeft,
 } from "lucide-react";
-import { BINARY_SEARCH_LESSON } from "@/lib/lessons/binary-search-lesson";
-import { renderVisualScene } from "@/lib/renderers/registry";
 import { createInitialRunState } from "@/lib/run-state";
 import type { RunState } from "@/lib/tutor-schema";
 import type { Lesson } from "@/types/visualmind";
 import { WelcomeScreen } from "@/components/landing/welcome-screen";
+
+const VisualSceneRenderer = dynamic(
+  () =>
+    import("@/lib/renderers/registry").then((m) => ({
+      default: function VisualSceneWrapper({
+        scene,
+      }: {
+        scene: Lesson["scenes"][number];
+      }) {
+        return <>{m.renderVisualScene(scene)}</>;
+      },
+    })),
+  {
+    loading: () => (
+      <div className="h-72 animate-pulse rounded-2xl border border-stone-200 bg-white p-6" />
+    ),
+  }
+);
 
 const UploadStep = dynamic(
   () => import("@/components/upload/upload-step").then((m) => m.UploadStep),
@@ -66,7 +82,7 @@ type WorkspaceTab = "visual" | "overview" | "practice" | "coding" | "summary";
 export function VisualMindWorkspace() {
   const [stage, setStage] = useState<JourneyStage>("welcome");
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>("visual");
-  const [lesson, setLesson] = useState<Lesson>(BINARY_SEARCH_LESSON);
+  const [lesson, setLesson] = useState<Lesson | null>(null);
   const [extractedPreview, setExtractedPreview] = useState<string | null>(null);
 
   const [run, setRun] = useState<RunState>(() => createInitialRunState());
@@ -121,12 +137,22 @@ export function VisualMindWorkspace() {
 
   const handleStartNewRun = () => {
     const fresh = createInitialRunState(nextRunId());
-    fresh.customProblem = lesson.practiceProblem ?? null;
-    fresh.knowledgeGraph = lesson.knowledgeGraph ?? null;
+    fresh.customProblem = lesson?.practiceProblem ?? null;
+    fresh.knowledgeGraph = lesson?.knowledgeGraph ?? null;
     setRun(fresh);
     setVisualPromptReason(null);
     setError(null);
     setIsLoading(false);
+  };
+
+  const handleExploreDemo = async () => {
+    const { BINARY_SEARCH_LESSON } = await import(
+      "@/lib/lessons/binary-search-lesson"
+    );
+    setLesson(BINARY_SEARCH_LESSON);
+    setRun(createInitialRunState(nextRunId()));
+    setWorkspaceTab("visual");
+    setStage("workspace");
   };
 
   return (
@@ -159,7 +185,7 @@ export function VisualMindWorkspace() {
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
-            {stage === "workspace" && (
+            {stage === "workspace" && lesson && (
               <button
                 type="button"
                 onClick={() => setStage("concepts")}
@@ -180,7 +206,7 @@ export function VisualMindWorkspace() {
               </button>
             )}
             <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700">
-              {stage === "welcome" || stage === "upload"
+              {stage === "welcome" || stage === "upload" || !lesson
                 ? "Universal Visual Studio"
                 : lesson.title}
             </span>
@@ -192,12 +218,7 @@ export function VisualMindWorkspace() {
       {stage === "welcome" && (
         <WelcomeScreen
           onStartLearning={() => setStage("upload")}
-          onExploreDemo={() => {
-            setLesson(BINARY_SEARCH_LESSON);
-            setRun(createInitialRunState(nextRunId()));
-            setWorkspaceTab("visual");
-            setStage("workspace");
-          }}
+          onExploreDemo={() => void handleExploreDemo()}
         />
       )}
 
@@ -217,7 +238,7 @@ export function VisualMindWorkspace() {
         />
       )}
 
-      {stage === "concepts" && (
+      {stage === "concepts" && lesson && (
         <ConceptSelection
           lesson={lesson}
           extractedPreview={extractedPreview}
@@ -229,7 +250,7 @@ export function VisualMindWorkspace() {
         />
       )}
 
-      {stage === "workspace" && (
+      {stage === "workspace" && lesson && (
         <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           {/* Learning Navigation */}
           <nav
@@ -318,7 +339,7 @@ export function VisualMindWorkspace() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-7 xl:col-span-8">
               {workspaceTab === "visual" && lesson.scenes[0] && (
-                renderVisualScene(lesson.scenes[0])
+                <VisualSceneRenderer scene={lesson.scenes[0]} />
               )}
 
               {workspaceTab === "overview" && (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import {
   Play,
   RotateCcw,
@@ -55,6 +55,12 @@ export function CodingLab({ problems }: CodingLabProps) {
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currentCode = codeByProblem[problem?.id ?? ""] ?? problem?.starterCode ?? "";
+  const lineNumbers = useMemo(() => {
+    const count = currentCode.split("\n").length;
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }, [currentCode]);
+
   if (!problems || problems.length === 0 || !problem) {
     return (
       <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center">
@@ -70,8 +76,7 @@ export function CodingLab({ problems }: CodingLabProps) {
     );
   }
 
-  const currentCode = codeByProblem[problem.id] ?? problem.starterCode;
-  const lineCount = currentCode.split("\n").length;
+  const lineCount = lineNumbers.length;
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Tab") {
@@ -89,6 +94,7 @@ export function CodingLab({ problems }: CodingLabProps) {
   };
 
   const handleRunCode = async (targetTab: "tests" | "trace") => {
+    if (isRunning) return;
     setIsRunning(true);
     setError(null);
     setOutputTab(targetTab);
@@ -243,8 +249,8 @@ export function CodingLab({ problems }: CodingLabProps) {
             aria-hidden="true"
             className="select-none border-r border-stone-800 bg-stone-900/60 px-3 py-4 text-right font-mono text-xs leading-6 text-stone-500"
           >
-            {Array.from({ length: lineCount }, (_, i) => (
-              <div key={i}>{i + 1}</div>
+            {lineNumbers.map((num) => (
+              <div key={num}>{num}</div>
             ))}
           </div>
           <textarea

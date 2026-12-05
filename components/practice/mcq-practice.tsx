@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   CheckCircle2,
   XCircle,
@@ -39,16 +39,18 @@ export function McqPractice({
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const current = mcqs[currentIdx];
-  const answeredCount = Object.keys(answers).length;
-  const correctCount = mcqs.filter(
-    (q) => answers[q.id] === q.correctIndex
-  ).length;
+  const answeredCount = useMemo(() => Object.keys(answers).length, [answers]);
+  const correctCount = useMemo(
+    () => mcqs.filter((q) => answers[q.id] === q.correctIndex).length,
+    [mcqs, answers]
+  );
 
   const fetchMoreMcqs = async (
     targetCount: number,
     offset: number,
     difficulty: "standard" | "challenger" = "standard"
   ) => {
+    if (isLoadingMore) return false;
     setIsLoadingMore(true);
     setLoadError(null);
     try {
